@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>plan-markup</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%232A3F36'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <div class="badge" id="badge">Preview</div>
+
+    <header class="top">
+      <div class="name">plan-markup</div>
+      <button type="button" class="btn primary" id="btnUpload">Upload</button>
+      <div class="menu-wrap page">
+        <button type="button" class="btn" id="btnPage" aria-haspopup="menu" aria-expanded="false" title="Multi-page PDF: pick one page for the canvas">Page 1 ▾</button>
+        <div class="menu" id="pageMenu" role="menu" aria-label="PDF page"></div>
+      </div>
+      <div class="sep" aria-hidden="true"></div>
+      <button type="button" class="btn" id="btnOpen">Open JSON</button>
+      <button type="button" class="btn" id="btnDownload">Download JSON</button>
+      <div class="menu-wrap">
+        <button type="button" class="btn" id="btnExport" aria-haspopup="menu" aria-expanded="false" title="Flattened PDF with legend">Export PDF</button>
+        <div class="menu" id="exportMenu" role="menu" aria-label="Export PDF">
+          <div class="hint">Flattened · fit page · legend included</div>
+          <button type="button" role="menuitem" id="exportA4">A4 landscape</button>
+          <button type="button" role="menuitem" id="exportA3">A3 landscape</button>
+        </div>
+      </div>
+      <div class="sep" aria-hidden="true"></div>
+      <button type="button" class="btn icon" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+      <button type="button" class="btn icon" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+      <div class="status" id="saveStatus" role="status">Saved · IndexedDB</div>
+      <div class="menu-wrap">
+        <button type="button" class="btn icon" id="btnMore" aria-haspopup="menu" aria-expanded="false" title="More">⋯</button>
+        <div class="menu" id="moreMenu" role="menu" aria-label="Secondary actions">
+          <div class="hint">Destructive — not on the main bar</div>
+          <button type="button" role="menuitem" class="danger" id="btnClear">Clear canvas…</button>
+          <button type="button" role="menuitem" class="danger" id="btnRemoveBg">Remove background…</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="main">
+      <aside class="rail">
+        <div class="rail-scroll">
+          <div>
+            <h2>Tools</h2>
+            <div class="tools" id="tools">
+              <button type="button" class="tool" data-tool="select" title="Select — click, drag to move, Delete to remove"><span class="ico" aria-hidden="true"></span> Select</button>
+              <button type="button" class="tool" data-tool="pan" title="Pan — drag, or hold Space"><span class="ico" aria-hidden="true"></span> Pan</button>
+              <button type="button" class="tool active" data-tool="highlighter" title="Highlighter — freehand wash"><span class="ico" aria-hidden="true"></span> Highlighter</button>
+              <button type="button" class="tool" data-tool="line" title="Line — click, click. Shift constrains"><span class="ico" aria-hidden="true"></span> Line</button>
+              <button type="button" class="tool" data-tool="polyline" title="Polyline — click vertices, Enter finishes"><span class="ico" aria-hidden="true"></span> Polyline</button>
+              <button type="button" class="tool" data-tool="rect" title="Rect / Cloud — drag a zone. Shift squares it"><span class="ico" aria-hidden="true"></span> Rect / Cloud</button>
+              <button type="button" class="tool" data-tool="text" title="Text — click, type, Enter"><span class="ico" aria-hidden="true"></span> Text</button>
+            </div>
+          </div>
+
+          <div>
+            <h2>Services</h2>
+            <div class="services" id="services" aria-label="Service colours — coordination presets">
+              <div class="svc" data-c="fire"><button type="button" class="svc-pick" data-service="fire"><span class="sw" title="#C62828"></span><span class="lab">Fire</span></button><button type="button" class="eye" data-eye="fire" title="Hide Fire services" aria-label="Hide Fire services" aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path class="slash" d="M5 19L19 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div>
+              <div class="svc" data-c="elec"><button type="button" class="svc-pick" data-service="elec"><span class="sw" title="#F9A825"></span><span class="lab">Elec</span></button><button type="button" class="eye" data-eye="elec" title="Hide Electrical" aria-label="Hide Electrical" aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path class="slash" d="M5 19L19 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div>
+              <div class="svc" data-c="mvac"><button type="button" class="svc-pick" data-service="mvac"><span class="sw" title="#1565C0"></span><span class="lab">MVAC</span></button><button type="button" class="eye" data-eye="mvac" title="Hide MVAC" aria-label="Hide MVAC" aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path class="slash" d="M5 19L19 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div>
+              <div class="svc" data-c="plumb"><button type="button" class="svc-pick" data-service="plumb"><span class="sw" title="#2E7D32"></span><span class="lab">Plumb</span></button><button type="button" class="eye" data-eye="plumb" title="Hide Plumbing" aria-label="Hide Plumbing" aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path class="slash" d="M5 19L19 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div>
+              <div class="svc" data-c="drain"><button type="button" class="svc-pick" data-service="drain"><span class="sw" title="#6D4C41"></span><span class="lab">Drain</span></button><button type="button" class="eye" data-eye="drain" title="Hide Drainage" aria-label="Hide Drainage" aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path class="slash" d="M5 19L19 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div>
+              <div class="svc" data-c="hot"><button type="button" class="svc-pick" data-service="hot"><span class="sw" title="#00897B"></span><span class="lab">Hot</span></button><button type="button" class="eye" data-eye="hot" title="Hide Hot / flush" aria-label="Hide Hot / flush" aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path class="slash" d="M5 19L19 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div>
+              <div class="svc" data-c="elv"><button type="button" class="svc-pick" data-service="elv"><span class="sw" title="#6A1B9A"></span><span class="lab">ELV</span></button><button type="button" class="eye" data-eye="elv" title="Hide ELV / ICT" aria-label="Hide ELV / ICT" aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path class="slash" d="M5 19L19 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div>
+              <div class="svc" data-c="med"><button type="button" class="svc-pick" data-service="med"><span class="sw" title="#AD1457"></span><span class="lab">Med gas</span></button><button type="button" class="eye" data-eye="med" title="Hide Medical gas" aria-label="Hide Medical gas" aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path class="slash" d="M5 19L19 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div>
+              <div class="svc active" data-c="gen"><button type="button" class="svc-pick" data-service="gen"><span class="sw" title="#37474F"></span><span class="lab">Gen</span></button><button type="button" class="eye" data-eye="gen" title="Hide General" aria-label="Hide General" aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path class="slash" d="M5 19L19 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div>
+              <div class="svc" data-c="clash"><button type="button" class="svc-pick" data-service="clash"><span class="sw" title="#E65100"></span><span class="lab">Clash</span></button><button type="button" class="eye" data-eye="clash" title="Hide Clash" aria-label="Hide Clash" aria-pressed="true"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path class="slash" d="M5 19L19 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div>
+            </div>
+            <p class="note">Default new stroke: <strong>General</strong>. MVAC not HVAC.</p>
+          </div>
+
+          <div>
+            <h2>Thickness</h2>
+            <div class="weights" id="weights" aria-label="Thickness presets">
+              <button type="button" class="w fine" data-weight="fine" title="Fine 2px"><i></i>Fine</button>
+              <button type="button" class="w def" data-weight="def" title="Default 4px"><i></i>Def</button>
+              <button type="button" class="w med" data-weight="med" title="Medium 8px"><i></i>Med</button>
+              <button type="button" class="w hi active" data-weight="hi" title="Highlighter 32px"><i></i>HL</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="back" id="btnCentre">Back to centre</button>
+      </aside>
+
+      <div class="canvas-wrap tool-highlighter" id="stage">
+        <canvas id="surface"></canvas>
+        <p class="empty-hint" id="emptyHint">Upload a floor plan — image or one PDF page.<br>Marks are visual. Scale is unknown.</p>
+        <input id="textInput" class="text-input" hidden maxlength="80" autocomplete="off" spellcheck="false" aria-label="Label text" />
+        <div class="toast" id="toast" hidden></div>
+        <aside class="legend" id="legend" aria-label="Live legend — exports with PDF">
+          <h3>Legend</h3>
+          <div class="row" data-legend="fire"><i style="background:#C62828"></i>Fire services</div>
+          <div class="row" data-legend="elec"><i style="background:#F9A825"></i>Electrical</div>
+          <div class="row" data-legend="mvac"><i style="background:#1565C0"></i>MVAC</div>
+          <div class="row" data-legend="plumb"><i style="background:#2E7D32"></i>Plumbing</div>
+          <div class="row" data-legend="drain"><i style="background:#6D4C41"></i>Drainage</div>
+          <div class="row" data-legend="hot"><i style="background:#00897B"></i>Hot / flush</div>
+          <div class="row" data-legend="elv"><i style="background:#6A1B9A"></i>ELV / ICT</div>
+          <div class="row" data-legend="med"><i style="background:#AD1457"></i>Medical gas</div>
+          <div class="row" data-legend="gen"><i style="background:#37474F"></i>General / comment</div>
+          <div class="row" data-legend="clash"><i style="background:#E65100"></i>Clash / conflict</div>
+          <p class="foot">Exports with PDF. Coordination practice — not statutory HK code colours. Markup aid, not CAD.</p>
+        </aside>
+      </div>
+    </div>
+
+    <footer class="bottom">
+      <span id="zoomLabel">Zoom 100%</span>
+      <span class="hint" id="hintLabel">Space+drag pan · Scroll zoom · Esc cancel · Ctrl+Z undo</span>
+      <span class="right">PC desktop · markup aid, not CAD</span>
+    </footer>
+  </div>
+
+  <input class="file-input" id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.png,.jpg,.jpeg,.webp,.pdf" />
+  <input class="file-input" id="jsonInput" type="file" accept="application/json,.json" />
+
+  <script src="vendor/pdf.min.js"></script>
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

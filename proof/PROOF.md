@@ -1,0 +1,59 @@
+# plan-markup preview — PC proof
+
+Chromium (Google Chrome headless) at 1280×800 and 1440×800. Script: `proof/smoke.mjs`. Result: **SMOKE OK**. No page errors. This is a **PREVIEW**, not LIVE. Phone widths were not treated as a pass gate.
+
+## First load (1280×800)
+
+`pc-1280-first-load.png`
+
+- Title **plan-markup**, badge text **Preview** (not MOCKUP)
+- Tool **Highlighter** selected, thickness **HL**, service **Gen** selected
+- Top bar: Upload, Page 1 ▾, Open JSON, Download JSON, Export PDF, Undo, Redo, **Saved · IndexedDB**, ⋯
+- ⋯ is closed on load. Open shot: `secondary-menu.png` — **Clear canvas…** and **Remove background…** only there
+- Left rail order: Select, Pan, Highlighter, Line, Polyline, Rect / Cloud, Text
+- Services: Fire → Elec → MVAC → Plumb → Drain → Hot → ELV → Med gas → Gen → Clash, each with swatch, short label, and eye
+- Swatch computed colours match the Beatrice hexes (`#C62828`, `#F9A825`, `#1565C0`, `#2E7D32`, `#6D4C41`, `#00897B`, `#6A1B9A`, `#AD1457`, `#37474F`, `#E65100`)
+- Highlighter alphas used when drawing: General 0.25, Clash 0.40, the other eight 0.35
+- **Back to centre** sits at the bottom of the left rail
+- Legend names every service and says it exports with the PDF; coordination practice, not statutory HK code colours; markup aid, not CAD
+- Status strip: zoom, Space+drag pan, scroll zoom, Esc, Ctrl+Z, and **PC desktop · markup aid, not CAD**
+- Service label is **MVAC**. The rail note repeats the mock line “MVAC not HVAC.”
+
+`pc-1440-first-load.png` is the same chrome at 1440×800.
+
+## Drawing, undo, eye, JSON, IndexedDB
+
+Sample background: `samples/synthetic-floorplan.png` (fictional sheet, not a real site).
+
+1. Highlighter wash in **General**, straight **Line** in **MVAC**, text label `verify on site` in **General**. `after-draw.png`
+2. Ctrl+Z removes the text. Ctrl+Shift+Z brings it back; Ctrl+Z removes it again. `after-undo.png` (highlighter + line remain)
+3. Fire eye hides that service (slashed eye, dim legend row). Marks in other services stay. `eye-hidden.png`
+4. Download JSON: `format: plan-markup`, version 1, two marks in world coordinates, `visibility.fire: false`, embedded page image. Summary: `roundtrip.json`
+5. Clear canvas (confirm) removes marks and keeps the plan. Open JSON restores the two marks and the hidden Fire eye. `reopened-json.png`
+6. Reload restores the same project from IndexedDB (2 marks, Fire hidden, image background).
+
+## PDF export
+
+- **A4 landscape**, fit to page, legend included. `export-a4.pdf`, render `export-a4-render.png`
+- Extracted text includes LEGEND, Fire services, MVAC, “not statutory HK code”, “Markup aid”
+- Fire is listed as hidden on that export, matching the eye toggle. The General wash and MVAC line are on the sheet
+- **A3 landscape** uses the same export. `export-a3.pdf` page box is 1190.55 × 841.89 pt and the text says “A3 landscape” plus the legend
+
+## PDF page picker
+
+`samples/two-page-sample.pdf` (or any other 2-page PDF: Upload, then Page).
+
+- Page menu: “2 pages — one page on the canvas”, Page 1 and Page 2. `page-picker.png` shows sheet 1 (blue band, PLANT / CORRIDOR / OFFICE)
+- Page 2 replaces the canvas with one page. `pdf-page-2.png` shows the green band, SAMPLE SHEET 2, RISER / CORRIDOR B / STORE
+- Raster target is 150 DPI, capped with a warning on very large pages
+
+Also exercised on that page: polyline (Enter to finish), rect/cloud drag, select, move, Delete. `after-extra-tools.png` (rect removed, polyline kept).
+
+## How to re-run
+
+```bash
+python3 -m http.server 8765
+PUPPETEER_PATH=/path/to/puppeteer-core BASE=http://127.0.0.1:8765 node proof/smoke.mjs
+```
+
+Needs system Chrome and `puppeteer-core`. PDF.js needs HTTP, not `file://`.

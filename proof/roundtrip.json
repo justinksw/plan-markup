@@ -1,0 +1,19 @@
+{
+  "format": "plan-markup",
+  "version": 1,
+  "markTypes": [
+    "highlighter",
+    "line"
+  ],
+  "markServices": [
+    "gen",
+    "mvac"
+  ],
+  "visibilityFire": false,
+  "background": {
+    "name": "synthetic-floorplan.png",
+    "kind": "image",
+    "width": 1280,
+    "height": 860
+  }
+}
