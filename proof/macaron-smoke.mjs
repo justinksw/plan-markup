@@ -55,7 +55,7 @@ const first = await page.evaluate((factory) => {
     labs: [...document.querySelectorAll(".svc .lab")].map((el) => el.textContent.trim()),
     legend: [...document.querySelectorAll(".legend .row span")].map((el) => el.textContent.trim()),
     foot: document.querySelector(".legend .foot").textContent.trim(),
-    status: document.querySelector(".bottom .right").textContent.trim(),
+    status: document.querySelector(".bottom").innerText,
     nameField: document.getElementById("entryName").value,
     tools: [...document.querySelectorAll(".tool")].map((el) => el.textContent.trim()),
     bodyHasFactory: factory.some((name) => body.includes(name)),
@@ -71,7 +71,8 @@ assert(first.names.every((n) => n === "") && first.shorts.every((n) => n === "")
 assert(first.labs.every((n) => n === "") && first.legend.every((n) => n === ""), "visible names");
 assert(first.nameField === "", "name field");
 assert(first.foot === "Exports with PDF.", "legend foot " + first.foot);
-assert(first.status.includes("PC desktop") && first.status.includes("markup aid, not CAD"), first.status);
+assert(!first.status.includes("PC desktop") && !first.status.includes("markup aid, not CAD"), first.status);
+assert(first.status.includes("Zoom") && first.status.includes("Ctrl+Z"), first.status);
 assert(!first.removedRail && !first.removedLegend && !first.bodyHasFactory, "factory copy still visible");
 assert(first.tools.includes("Polygon"), first.tools.join(","));
 assert(first.hi.every((n) => n >= 0.7), "highlighter density " + first.hi.join(","));

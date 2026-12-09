@@ -122,7 +122,7 @@ const chromeInfo = await page.evaluate(() => {
     status: text("saveStatus"),
     zoom: text("zoomLabel"),
     hint: text("hintLabel"),
-    foot: document.querySelector(".bottom .right").textContent.trim(),
+    foot: document.querySelector(".bottom").innerText,
     menuDisplay,
     clearInMenu,
     removeInMenu,
@@ -145,11 +145,11 @@ assert(chromeInfo.status === "Saved · IndexedDB", "status " + chromeInfo.status
 assert(chromeInfo.zoom.startsWith("Zoom "), "zoom");
 assert(chromeInfo.hint.includes("Space+drag pan"), "hint");
 assert(chromeInfo.hint.includes("Ctrl+Z"), "hint undo");
-assert(chromeInfo.foot.includes("PC desktop"), "footer " + chromeInfo.foot);
-assert(chromeInfo.foot.includes("not CAD"), "footer honesty");
+assert(!chromeInfo.foot.includes("PC desktop"), "footer " + chromeInfo.foot);
+assert(chromeInfo.foot.includes("Zoom") && chromeInfo.foot.includes("Ctrl+Z"), "footer hints");
 assert(chromeInfo.menuDisplay === "none", "more menu closed");
 assert(chromeInfo.clearInMenu && chromeInfo.removeInMenu, "destructive actions in menu");
-assert(JSON.stringify(chromeInfo.tools) === JSON.stringify(["select", "pan", "highlighter", "line", "polyline", "rect", "text"]), "tools");
+assert(JSON.stringify(chromeInfo.tools) === JSON.stringify(["select", "pan", "highlighter", "line", "polyline", "polygon", "rect", "text"]), "tools");
 assert(chromeInfo.services.length === 10, "ten services");
 chromeInfo.services.forEach((row, i) => {
   assert(row.id === expected[i][0], "order " + row.id);

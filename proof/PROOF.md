@@ -75,3 +75,12 @@ Colours are no longer locked to a service. The same ten rows are the starting le
 1. `macaron-first-load.png` — heading **COLOURS**, ten macaron swatches, no factory service names on the rail or in the legend, Name empty, ninth swatch selected. The two removed sentences are gone. Legend footer is **Exports with PDF.** Bottom bar still says **PC desktop · markup aid, not CAD**. Preview badge is on.
 2. `macaron-polygon.png` — irregular polygon closed by clicking the first vertex, outline in the current colour, light fill about 30%. `macaron-polygon-pdf.png` is the same shape in the flattened A4 export.
 3. `macaron-migrated.png` — a saved session that still had factory names and Beatrice hexes. Factory names are cleared and those colours are the macaron swatches for the same slots. A user name (**Hose reel**) and a user colour (`#112233`) are kept.
+
+## Follow-up — hide the legend (2026-12-09)
+
+`proof/legend-hide-smoke.mjs` passed in Chromium at 1280×800.
+
+1. `legend-shown.png` — bottom bar has zoom and shortcut hints only. The right-side “PC desktop · markup aid, not CAD” line is gone. The legend panel is visible, with **Hide** beside the heading, and **Exports with PDF.** under the swatches. Preview badge is on.
+2. `legend-hidden.png` — the panel is gone and a small **Legend** button sits in the same bottom-right corner.
+3. `legend-hidden-after-reload.png` — after reload, IndexedDB still has the panel hidden. `legend-shown-again.png` — **Legend** brings the panel back.
+4. `legend-hidden-export.png` — PDF exported while the on-screen panel was hidden. The sheet still has the legend and the footer “Markup aid, not CAD, not a compliance checker. Visual marks, not true-scale.”

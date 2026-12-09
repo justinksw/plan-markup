@@ -59,6 +59,7 @@
     weight: "hi",
     strokeWidth: 32,
     textSize: 15,
+    legendHidden: false,
     entries: cloneEntries(),
     visibility: defaultVisibility(),
     marks: [],
@@ -693,6 +694,10 @@
     }
     hintLabel.textContent = hintFor();
     updateZoom();
+    var legend = $("legend");
+    var showLegend = $("btnShowLegend");
+    if (legend) legend.hidden = !!state.legendHidden;
+    if (showLegend) showLegend.hidden = !state.legendHidden;
   }
 
   function syncAppearanceFields() {
@@ -1857,6 +1862,7 @@
       weight: state.weight,
       strokeWidth: state.strokeWidth,
       textSize: state.textSize,
+      legendHidden: !!state.legendHidden,
       legend: state.entries.map(function (entry) {
         return { id: entry.id, name: entry.name, short: entry.short, hex: entry.hex };
       })
@@ -1889,6 +1895,7 @@
     if (rec.strokeWidth != null) applyStrokeWidth(rec.strokeWidth);
     else if (THICK[rec.weight]) applyStrokeWidth(THICK[rec.weight]);
     if (rec.textSize != null) applyTextSize(rec.textSize);
+    state.legendHidden = rec.legendHidden === true;
     state.bg = rec.bg || null;
     if (state.bg && state.bg.pdfKey && rec.pdfBytes) {
       var bytes = rec.pdfBytes instanceof Uint8Array ? rec.pdfBytes : new Uint8Array(rec.pdfBytes);
@@ -1993,6 +2000,16 @@
     $("btnClear").addEventListener("click", clearCanvas);
     $("btnRemoveBg").addEventListener("click", removeBackground);
     $("btnCentre").addEventListener("click", function () { centre(); scheduleSave({ quiet: true }); });
+    $("btnHideLegend").addEventListener("click", function () {
+      state.legendHidden = true;
+      updateChrome();
+      scheduleSave({ quiet: true });
+    });
+    $("btnShowLegend").addEventListener("click", function () {
+      state.legendHidden = false;
+      updateChrome();
+      scheduleSave({ quiet: true });
+    });
 
     document.querySelectorAll(".tool").forEach(function (btn) {
       btn.addEventListener("click", function () { setTool(btn.getAttribute("data-tool")); });
@@ -2077,6 +2094,7 @@
         weight: state.weight,
         strokeWidth: state.strokeWidth,
         textSize: state.textSize,
+        legendHidden: !!state.legendHidden,
         entries: state.entries.map(function (entry) {
           return { id: entry.id, short: entry.short, name: entry.name, hex: entry.hex };
         }),

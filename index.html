@@ -118,7 +118,10 @@
         <input id="textInput" class="text-input" hidden maxlength="80" autocomplete="off" spellcheck="false" aria-label="Label text" />
         <div class="toast" id="toast" hidden></div>
         <aside class="legend" id="legend" aria-label="Live legend — exports with PDF">
-          <h3>Legend</h3>
+          <div class="legend-head">
+            <h3>Legend</h3>
+            <button type="button" class="legend-hide" id="btnHideLegend" title="Hide legend" aria-label="Hide legend">Hide</button>
+          </div>
           <div class="row" data-legend="fire"><i style="background:#F4B3C2"></i><span></span></div>
           <div class="row" data-legend="elec"><i style="background:#F6B8A8"></i><span></span></div>
           <div class="row" data-legend="mvac"><i style="background:#F8CFA0"></i><span></span></div>
@@ -131,13 +134,13 @@
           <div class="row" data-legend="clash"><i style="background:#D4B8E4"></i><span></span></div>
           <p class="foot">Exports with PDF.</p>
         </aside>
+        <button type="button" class="legend-show" id="btnShowLegend" hidden>Legend</button>
       </div>
     </div>
 
     <footer class="bottom">
       <span id="zoomLabel">Zoom 100%</span>
       <span class="hint" id="hintLabel">Space+drag pan · Scroll zoom · Esc cancel · Ctrl+Z undo</span>
-      <span class="right">PC desktop · markup aid, not CAD</span>
     </footer>
   </div>
 
