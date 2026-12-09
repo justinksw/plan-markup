@@ -84,6 +84,29 @@
               <button type="button" class="w med" data-weight="med" title="Medium 8px"><i></i>Med</button>
               <button type="button" class="w hi active" data-weight="hi" title="Highlighter 32px"><i></i>HL</button>
             </div>
+            <div class="metrics">
+              <label>Stroke
+                <input id="strokeSize" type="number" min="1" max="80" step="1" value="32" inputmode="numeric" aria-label="Line thickness">
+              </label>
+              <label>Text
+                <input id="textSize" type="number" min="8" max="72" step="1" value="15" inputmode="numeric" aria-label="Text size">
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <h2>Colour</h2>
+            <div class="metrics">
+              <label>Pick
+                <input id="colourPick" type="color" value="#37474f" aria-label="Colour picker">
+              </label>
+              <label>Hex
+                <input id="colourHex" type="text" value="#37474F" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex colour">
+              </label>
+            </div>
+            <label class="name-field">Name
+              <input id="entryName" type="text" value="General / comment" maxlength="48" autocomplete="off" spellcheck="false" aria-label="Legend name">
+            </label>
           </div>
         </div>
         <button type="button" class="back" id="btnCentre">Back to centre</button>
@@ -96,16 +119,16 @@
         <div class="toast" id="toast" hidden></div>
         <aside class="legend" id="legend" aria-label="Live legend — exports with PDF">
           <h3>Legend</h3>
-          <div class="row" data-legend="fire"><i style="background:#C62828"></i>Fire services</div>
-          <div class="row" data-legend="elec"><i style="background:#F9A825"></i>Electrical</div>
-          <div class="row" data-legend="mvac"><i style="background:#1565C0"></i>MVAC</div>
-          <div class="row" data-legend="plumb"><i style="background:#2E7D32"></i>Plumbing</div>
-          <div class="row" data-legend="drain"><i style="background:#6D4C41"></i>Drainage</div>
-          <div class="row" data-legend="hot"><i style="background:#00897B"></i>Hot / flush</div>
-          <div class="row" data-legend="elv"><i style="background:#6A1B9A"></i>ELV / ICT</div>
-          <div class="row" data-legend="med"><i style="background:#AD1457"></i>Medical gas</div>
-          <div class="row" data-legend="gen"><i style="background:#37474F"></i>General / comment</div>
-          <div class="row" data-legend="clash"><i style="background:#E65100"></i>Clash / conflict</div>
+          <div class="row" data-legend="fire"><i style="background:#C62828"></i><span>Fire services</span></div>
+          <div class="row" data-legend="elec"><i style="background:#F9A825"></i><span>Electrical</span></div>
+          <div class="row" data-legend="mvac"><i style="background:#1565C0"></i><span>MVAC</span></div>
+          <div class="row" data-legend="plumb"><i style="background:#2E7D32"></i><span>Plumbing</span></div>
+          <div class="row" data-legend="drain"><i style="background:#6D4C41"></i><span>Drainage</span></div>
+          <div class="row" data-legend="hot"><i style="background:#00897B"></i><span>Hot / flush</span></div>
+          <div class="row" data-legend="elv"><i style="background:#6A1B9A"></i><span>ELV / ICT</span></div>
+          <div class="row" data-legend="med"><i style="background:#AD1457"></i><span>Medical gas</span></div>
+          <div class="row" data-legend="gen"><i style="background:#37474F"></i><span>General / comment</span></div>
+          <div class="row" data-legend="clash"><i style="background:#E65100"></i><span>Clash / conflict</span></div>
           <p class="foot">Exports with PDF. Coordination practice — not statutory HK code colours. Markup aid, not CAD.</p>
         </aside>
       </div>

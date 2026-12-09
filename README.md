@@ -2,7 +2,7 @@
 
 **PREVIEW — not LIVE.**
 
-Browser floor-plan highlighter for building-services coordination markup. Upload an image or one PDF page, mark routes with the Beatrice service colours, and export a flattened PDF with a legend.
+Browser floor-plan highlighter for building-services coordination markup. Upload an image or one PDF page, mark routes, name the legend yourself, and export a flattened PDF with that legend.
 
 This branch is a preview. It is not the live site.
 
@@ -24,7 +24,8 @@ GitHub Pages can publish this branch from `/` (`.nojekyll` is included). Publish
 
 - **Upload** a PNG, JPEG, WebP, or PDF. A multi-page PDF opens the **Page** picker; one page sits on the canvas.
 - Tools: Select, Pan, Highlighter (default), Line, Polyline, Rect / Cloud, Text.
-- Service colours, thickness presets, and an eye to show or hide each service. New strokes start as **General**.
+- Ten starting legend rows (coordination colours). Rename a row, or change its colour with the picker or a hex code. Eyes still show or hide a row. New strokes start as **General**.
+- Thickness presets, plus a number for stroke width and a number for text size.
 - Pan (Space+drag, middle mouse, or the Pan tool), scroll to zoom, **Back to centre**.
 - Undo / redo (Ctrl+Z, Ctrl+Shift+Z, or Ctrl+Y).
 - Auto-save in **IndexedDB**. **Download JSON** / **Open JSON** for a portable copy (vector marks in world coordinates tied to the background’s top-left, plus the current page image).

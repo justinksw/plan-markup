@@ -57,3 +57,13 @@ PUPPETEER_PATH=/path/to/puppeteer-core BASE=http://127.0.0.1:8765 node proof/smo
 ```
 
 Needs system Chrome and `puppeteer-core`. PDF.js needs HTTP, not `file://`.
+
+## Follow-up — editable legend and sizes (2026-12-09)
+
+Colours are no longer locked to a service. The same ten rows are the starting legend. The active row’s name and colour can be changed; stroke width and text size can be typed. Presets stay as shortcuts. `proof/legend-smoke.mjs` passed in Chromium at 1280×800.
+
+1. `custom-first-load.png` — Highlighter, General, Preview badge, the ten default names and hexes. Stroke 32, text 15, colour `#37474F`.
+2. `custom-edited.png` — Fire renamed to **Hose reel**. Colour set with the picker, then with typed hex `#112233` (an invalid hex was rejected and the previous colour kept). Rail label and on-canvas legend both show the new name and colour. Other rows stay on the defaults.
+3. `custom-sizes.png` — Stroke **18** and text size **32** draw a thicker line and a larger “BIG” label in that colour. Fine preset still sets stroke to 2.
+4. `custom-reloaded.png` — after reload, IndexedDB kept the name, `#112233`, stroke 18, text 32, and the marks. Download/Open JSON kept them too. A JSON file from before this change (no `legend` field) opens back on the ten defaults.
+5. `custom-legend-pdf.png` (file `custom-legend-a4.pdf`) — flattened A4 legend says **Hose reel** in the new colour, with the thick line and BIG label. Honesty line is still there.

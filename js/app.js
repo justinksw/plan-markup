@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var SERVICES = [
+  var DEFAULT_ENTRIES = [
     { id: "fire", short: "Fire", name: "Fire services", hex: "#C62828", hi: 0.35 },
     { id: "elec", short: "Elec", name: "Electrical", hex: "#F9A825", hi: 0.35 },
     { id: "mvac", short: "MVAC", name: "MVAC", hex: "#1565C0", hi: 0.35 },
@@ -43,6 +43,9 @@
     tool: "highlighter",
     service: "gen",
     weight: "hi",
+    strokeWidth: 32,
+    textSize: 15,
+    entries: cloneEntries(),
     visibility: defaultVisibility(),
     marks: [],
     selectedId: null,
@@ -73,15 +76,68 @@
   var spaceDown = false;
   var idSeq = 1;
 
+  function cloneEntries() {
+    return DEFAULT_ENTRIES.map(function (s) {
+      return { id: s.id, short: s.short, name: s.name, hex: s.hex, hi: s.hi };
+    });
+  }
+
   function defaultVisibility() {
     var vis = {};
-    SERVICES.forEach(function (s) { vis[s.id] = true; });
+    DEFAULT_ENTRIES.forEach(function (s) { vis[s.id] = true; });
     return vis;
   }
 
   function serviceById(id) {
-    for (var i = 0; i < SERVICES.length; i++) if (SERVICES[i].id === id) return SERVICES[i];
+    var list = state.entries || DEFAULT_ENTRIES;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
+  }
+
+  function parseHex(raw) {
+    if (typeof raw !== "string") return null;
+    var s = raw.trim();
+    if (s.charAt(0) === "#") s = s.slice(1);
+    if (!/^[0-9a-fA-F]{3}$/.test(s) && !/^[0-9a-fA-F]{6}$/.test(s)) return null;
+    if (s.length === 3) s = s.charAt(0) + s.charAt(0) + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2);
+    return "#" + s.toUpperCase();
+  }
+
+  function presetForWidth(n) {
+    if (n === 2) return "fine";
+    if (n === 4) return "def";
+    if (n === 8) return "med";
+    if (n === 32) return "hi";
+    return "";
+  }
+
+  function applyStrokeWidth(n) {
+    n = Math.round(Number(n));
+    if (!Number.isFinite(n)) return false;
+    state.strokeWidth = Math.min(80, Math.max(1, n));
+    state.weight = presetForWidth(state.strokeWidth);
+    return true;
+  }
+
+  function applyTextSize(n) {
+    n = Math.round(Number(n));
+    if (!Number.isFinite(n)) return false;
+    state.textSize = Math.min(72, Math.max(8, n));
+    return true;
+  }
+
+  function applyLegend(list) {
+    state.entries = cloneEntries();
+    if (!Array.isArray(list)) return;
+    list.forEach(function (row) {
+      if (!row || typeof row.id !== "string") return;
+      var entry = serviceById(row.id);
+      if (!entry) return;
+      var hex = parseHex(typeof row.hex === "string" ? row.hex : "");
+      if (hex) entry.hex = hex;
+      if (typeof row.name === "string" && row.name.trim()) entry.name = row.name.trim().slice(0, 48);
+      if (typeof row.short === "string" && row.short.trim()) entry.short = row.short.trim().slice(0, 48);
+    });
   }
 
   function uid() {
@@ -386,7 +442,7 @@
 
   function draftAsMark() {
     if (!draft) return null;
-    var width = THICK[state.weight] || 4;
+    var width = state.strokeWidth || 4;
     if (draft.type === "highlighter") {
       return { type: "highlighter", service: state.service, width: width, points: draft.points };
     }
@@ -533,9 +589,29 @@
       eyes[e].title = label;
       eyes[e].setAttribute("aria-label", label);
     }
+    state.entries.forEach(function (entry) {
+      var row = document.querySelector('.svc[data-c="' + entry.id + '"]');
+      if (row) {
+        var sw = row.querySelector(".sw");
+        var lab = row.querySelector(".lab");
+        if (sw) {
+          sw.style.background = entry.hex;
+          sw.title = entry.hex;
+        }
+        if (lab) lab.textContent = entry.short;
+      }
+      var legendRow = document.querySelector('.legend .row[data-legend="' + entry.id + '"]');
+      if (legendRow) {
+        var chip = legendRow.querySelector("i");
+        var nameEl = legendRow.querySelector("span");
+        if (chip) chip.style.background = entry.hex;
+        if (nameEl) nameEl.textContent = entry.name;
+      }
+    });
+    syncAppearanceFields();
     var weights = document.querySelectorAll(".w");
     for (var w = 0; w < weights.length; w++) {
-      var activeW = weights[w].getAttribute("data-weight") === state.weight;
+      var activeW = state.weight && weights[w].getAttribute("data-weight") === state.weight;
       weights[w].classList.toggle("active", activeW);
       weights[w].setAttribute("aria-pressed", activeW ? "true" : "false");
     }
@@ -551,6 +627,21 @@
     }
     hintLabel.textContent = hintFor();
     updateZoom();
+  }
+
+  function syncAppearanceFields() {
+    var entry = serviceById(state.service);
+    if (!entry) return;
+    var pick = $("colourPick");
+    var hex = $("colourHex");
+    var name = $("entryName");
+    var stroke = $("strokeSize");
+    var textSize = $("textSize");
+    if (pick) pick.value = entry.hex.toLowerCase();
+    if (hex && document.activeElement !== hex) hex.value = entry.hex;
+    if (name && document.activeElement !== name) name.value = entry.name;
+    if (stroke && document.activeElement !== stroke) stroke.value = String(state.strokeWidth);
+    if (textSize && document.activeElement !== textSize) textSize.value = String(state.textSize);
   }
 
   function anyMenuOpen() {
@@ -611,9 +702,10 @@
     if (TOOLS.indexOf(tool) < 0) return;
     if (!textInput.hidden) commitText();
     draft = null;
+    var from = state.tool;
     state.tool = tool;
-    if (tool === "highlighter") state.weight = "hi";
-    else if (state.weight === "hi" && (tool === "line" || tool === "polyline" || tool === "rect")) state.weight = "def";
+    if (tool === "highlighter") applyStrokeWidth(32);
+    else if (from === "highlighter" && state.strokeWidth === 32 && (tool === "line" || tool === "polyline" || tool === "rect")) applyStrokeWidth(4);
     updateChrome();
     render();
   }
@@ -629,8 +721,9 @@
 
   function setWeight(w) {
     if (!THICK[w]) return;
-    state.weight = w;
+    applyStrokeWidth(THICK[w]);
     updateChrome();
+    render();
     scheduleSave({ quiet: true });
   }
 
@@ -665,7 +758,7 @@
     var s = worldToScreen(textAt.x, textAt.y);
     textInput.style.left = Math.round(s.x) + "px";
     textInput.style.top = Math.round(s.y) + "px";
-    textInput.style.fontSize = Math.max(11, Math.round(15 * state.zoom)) + "px";
+    textInput.style.fontSize = Math.max(11, Math.round(state.textSize * state.zoom)) + "px";
   }
 
   function placeText(world) {
@@ -694,7 +787,7 @@
       x: at.x,
       y: at.y,
       text: value.slice(0, 80),
-      fontSize: 15,
+      fontSize: state.textSize,
       width: 2
     });
     changed();
@@ -709,7 +802,7 @@
       id: uid(),
       type: "highlighter",
       service: state.service,
-      width: THICK[state.weight] || 32,
+      width: state.strokeWidth || 32,
       points: pts
     });
     changed();
@@ -718,7 +811,7 @@
   function finishRect() {
     if (!draft || draft.type !== "rect") { draft = null; return; }
     var n = normalizeRect(draft.x, draft.y, draft.w, draft.h);
-    var width = THICK[state.weight] || 4;
+    var width = state.strokeWidth || 4;
     draft = null;
     if (n.w < 4 && n.h < 4) { render(); return; }
     pushHistory();
@@ -890,7 +983,7 @@
       id: uid(),
       type: "line",
       service: state.service,
-      width: THICK[state.weight] || 4,
+      width: state.strokeWidth || 4,
       points: [start, end]
     });
     changed();
@@ -931,7 +1024,7 @@
       id: uid(),
       type: "polyline",
       service: state.service,
-      width: THICK[state.weight] || 4,
+      width: state.strokeWidth || 4,
       points: pts
     });
     changed();
@@ -1292,7 +1385,12 @@
       version: 1,
       background: bg,
       marks: state.marks,
-      visibility: state.visibility
+      visibility: state.visibility,
+      legend: state.entries.map(function (entry) {
+        return { id: entry.id, name: entry.name, short: entry.short, hex: entry.hex };
+      }),
+      strokeWidth: state.strokeWidth,
+      textSize: state.textSize
     };
   }
 
@@ -1370,7 +1468,7 @@
     }
     var visibility = defaultVisibility();
     if (doc.visibility && typeof doc.visibility === "object") {
-      SERVICES.forEach(function (s) {
+      DEFAULT_ENTRIES.forEach(function (s) {
         if (typeof doc.visibility[s.id] === "boolean") visibility[s.id] = doc.visibility[s.id];
       });
     }
@@ -1397,6 +1495,9 @@
         sha256: doc.background.sha256 || null
       };
     }
+    applyLegend(doc.legend);
+    if (doc.strokeWidth != null) applyStrokeWidth(doc.strokeWidth);
+    if (doc.textSize != null) applyTextSize(doc.textSize);
     pushHistory();
     state.marks = marks;
     state.visibility = visibility;
@@ -1422,6 +1523,13 @@
 
   function ascii(s) {
     return String(s || "").replace(/[^\x20-\x7E]/g, "");
+  }
+
+  function fitPdfLabel(font, text, size, maxW) {
+    var s = ascii(text) || " ";
+    if (font.widthOfTextAtSize(s, size) <= maxW) return s;
+    while (s.length > 1 && font.widthOfTextAtSize(s + "...", size) > maxW) s = s.slice(0, -1);
+    return s + "...";
   }
 
   function hexToRgb(hex) {
@@ -1515,7 +1623,7 @@
       });
       y -= 16;
       var hidden = [];
-      SERVICES.forEach(function (svc) {
+      state.entries.forEach(function (svc) {
         var off = state.visibility[svc.id] === false;
         if (off) hidden.push(svc.name);
         page.drawRectangle({
@@ -1526,7 +1634,7 @@
           color: hexToRgb(svc.hex),
           opacity: off ? 0.35 : 1
         });
-        page.drawText(ascii(svc.name), {
+        page.drawText(fitPdfLabel(font, svc.name, 9, legendW - 22), {
           x: lx + 18,
           y: y,
           size: 9,
@@ -1631,7 +1739,12 @@
       camera: { zoom: state.zoom, panX: state.panX, panY: state.panY },
       tool: state.tool,
       service: state.service,
-      weight: state.weight
+      weight: state.weight,
+      strokeWidth: state.strokeWidth,
+      textSize: state.textSize,
+      legend: state.entries.map(function (entry) {
+        return { id: entry.id, name: entry.name, short: entry.short, hex: entry.hex };
+      })
     };
   }
 
@@ -1653,10 +1766,14 @@
     }
     state.visibility = defaultVisibility();
     if (rec.visibility) {
-      SERVICES.forEach(function (s) {
+      DEFAULT_ENTRIES.forEach(function (s) {
         if (typeof rec.visibility[s.id] === "boolean") state.visibility[s.id] = rec.visibility[s.id];
       });
     }
+    if (rec.legend) applyLegend(rec.legend);
+    if (rec.strokeWidth != null) applyStrokeWidth(rec.strokeWidth);
+    else if (THICK[rec.weight]) applyStrokeWidth(THICK[rec.weight]);
+    if (rec.textSize != null) applyTextSize(rec.textSize);
     state.bg = rec.bg || null;
     if (state.bg && state.bg.pdfKey && rec.pdfBytes) {
       var bytes = rec.pdfBytes instanceof Uint8Array ? rec.pdfBytes : new Uint8Array(rec.pdfBytes);
@@ -1664,7 +1781,6 @@
     }
     if (TOOLS.indexOf(rec.tool) >= 0) state.tool = rec.tool;
     if (serviceById(rec.service)) state.service = rec.service;
-    if (THICK[rec.weight]) state.weight = rec.weight;
     if (state.bg && state.bg.dataUrl) {
       try { await syncBgImage(); }
       catch (err) { state.bg = null; bgImage = null; toast("Saved floor plan could not be restored."); }
@@ -1677,6 +1793,69 @@
       return true;
     }
     return false;
+  }
+
+  function bindAppearance() {
+    $("colourPick").addEventListener("input", function () {
+      var entry = serviceById(state.service);
+      var hex = parseHex($("colourPick").value);
+      if (!entry || !hex) return;
+      entry.hex = hex;
+      if (document.activeElement !== $("colourHex")) $("colourHex").value = hex;
+      updateChrome();
+      render();
+      scheduleSave({ quiet: true });
+    });
+    function commitHex() {
+      var entry = serviceById(state.service);
+      if (!entry) return;
+      var hex = parseHex($("colourHex").value);
+      if (!hex) {
+        $("colourHex").value = entry.hex;
+        return;
+      }
+      entry.hex = hex;
+      updateChrome();
+      render();
+      scheduleSave({ quiet: true });
+    }
+    $("colourHex").addEventListener("change", commitHex);
+    $("colourHex").addEventListener("blur", commitHex);
+    $("colourHex").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); $("colourHex").blur(); }
+    });
+    $("entryName").addEventListener("input", function () {
+      var entry = serviceById(state.service);
+      if (!entry) return;
+      var trimmed = $("entryName").value.trim().slice(0, 48);
+      if (!trimmed || trimmed === entry.name) return;
+      entry.name = trimmed;
+      entry.short = trimmed;
+      updateChrome();
+      render();
+      scheduleSave({ quiet: true });
+    });
+    $("entryName").addEventListener("blur", function () {
+      var entry = serviceById(state.service);
+      if (entry && !$("entryName").value.trim()) $("entryName").value = entry.name;
+    });
+    function liveNumber(input, apply) {
+      input.addEventListener("input", function () {
+        if (input.value === "" || input.value === "-") return;
+        if (!apply(input.value)) return;
+        updateChrome();
+        render();
+        scheduleSave({ quiet: true });
+      });
+      input.addEventListener("blur", function () {
+        if (!apply(input.value)) input.value = input === $("strokeSize") ? String(state.strokeWidth) : String(state.textSize);
+        updateChrome();
+        render();
+        scheduleSave({ quiet: true });
+      });
+    }
+    liveNumber($("strokeSize"), applyStrokeWidth);
+    liveNumber($("textSize"), applyTextSize);
   }
 
   function bind() {
@@ -1719,6 +1898,7 @@
     document.querySelectorAll(".w").forEach(function (btn) {
       btn.addEventListener("click", function () { setWeight(btn.getAttribute("data-weight")); });
     });
+    bindAppearance();
 
     surface.addEventListener("pointerdown", onPointerDown);
     surface.addEventListener("pointermove", onPointerMove);
@@ -1778,14 +1958,21 @@
 
   window.__planMarkup = {
     ready: false,
-    services: SERVICES,
+    get services() { return state.entries; },
     getState: function () {
       return {
         tool: state.tool,
         service: state.service,
         weight: state.weight,
+        strokeWidth: state.strokeWidth,
+        textSize: state.textSize,
+        entries: state.entries.map(function (entry) {
+          return { id: entry.id, short: entry.short, name: entry.name, hex: entry.hex };
+        }),
         markCount: state.marks.length,
         types: state.marks.map(function (m) { return m.type; }),
+        markWidths: state.marks.map(function (m) { return m.width; }),
+        markFontSizes: state.marks.map(function (m) { return m.fontSize || null; }),
         markServices: state.marks.map(function (m) { return m.service; }),
         visibility: Object.assign({}, state.visibility),
         page: state.bg ? state.bg.page : null,
