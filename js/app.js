@@ -121,6 +121,14 @@
     return null;
   }
 
+  function usedLegendEntries() {
+    var used = {};
+    for (var i = 0; i < state.marks.length; i++) {
+      if (state.marks[i] && state.marks[i].service) used[state.marks[i].service] = true;
+    }
+    return state.entries.filter(function (entry) { return used[entry.id]; });
+  }
+
   function parseHex(raw) {
     if (typeof raw !== "string") return null;
     var s = raw.trim();
@@ -687,9 +695,12 @@
     var pageN = state.bg && state.bg.page ? state.bg.page : 1;
     $("btnPage").textContent = "Page " + pageN + " ▾";
     emptyHint.hidden = !!(state.bg || state.marks.length);
+    var usedIds = {};
+    usedLegendEntries().forEach(function (entry) { usedIds[entry.id] = true; });
     var rows = document.querySelectorAll(".legend .row");
     for (var r = 0; r < rows.length; r++) {
       var lid = rows[r].getAttribute("data-legend");
+      rows[r].hidden = !usedIds[lid];
       rows[r].classList.toggle("dim", state.visibility[lid] === false);
     }
     hintLabel.textContent = hintFor();
@@ -1748,7 +1759,7 @@
       });
       y -= 16;
       var hidden = [];
-      state.entries.forEach(function (svc) {
+      usedLegendEntries().forEach(function (svc) {
         var off = state.visibility[svc.id] === false;
         if (off) hidden.push(svc.name);
         page.drawRectangle({

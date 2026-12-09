@@ -563,6 +563,7 @@ button, input { font: inherit; color: inherit; }
   white-space: nowrap;
 }
 .legend .row.dim { opacity: 0.38; }
+.legend .row[hidden] { display: none; }
 .legend .row i {
   width: 14px;
   height: 10px;
