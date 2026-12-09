@@ -6,21 +6,35 @@
 (function () {
   "use strict";
 
+  var MACARON = ["#F4B3C2", "#F6B8A8", "#F8CFA0", "#F3E3A1", "#C5E0A5", "#A8DCC8", "#A5D5DC", "#A9CBE8", "#B9BEEA", "#D4B8E4"];
+  var FACTORY_HEX = {
+    "#C62828": 1, "#F9A825": 1, "#1565C0": 1, "#2E7D32": 1, "#6D4C41": 1,
+    "#00897B": 1, "#6A1B9A": 1, "#AD1457": 1, "#37474F": 1, "#E65100": 1
+  };
+  var FACTORY_NAMES = {
+    "Fire": 1, "Elec": 1, "MVAC": 1, "Plumb": 1, "Drain": 1, "Hot": 1, "ELV": 1,
+    "Med gas": 1, "Gen": 1, "Clash": 1,
+    "Fire services": 1, "Electrical": 1, "Plumbing": 1, "Drainage": 1,
+    "Hot / flush": 1, "ELV / ICT": 1, "Medical gas": 1,
+    "General / comment": 1, "Clash / conflict": 1,
+    "Plumbing (cold / potable)": 1, "Drainage / soil & waste": 1,
+    "Hot water / flush water": 1, "ELV / security / ICT": 1
+  };
   var DEFAULT_ENTRIES = [
-    { id: "fire", short: "Fire", name: "Fire services", hex: "#C62828", hi: 0.35 },
-    { id: "elec", short: "Elec", name: "Electrical", hex: "#F9A825", hi: 0.35 },
-    { id: "mvac", short: "MVAC", name: "MVAC", hex: "#1565C0", hi: 0.35 },
-    { id: "plumb", short: "Plumb", name: "Plumbing", hex: "#2E7D32", hi: 0.35 },
-    { id: "drain", short: "Drain", name: "Drainage", hex: "#6D4C41", hi: 0.35 },
-    { id: "hot", short: "Hot", name: "Hot / flush", hex: "#00897B", hi: 0.35 },
-    { id: "elv", short: "ELV", name: "ELV / ICT", hex: "#6A1B9A", hi: 0.35 },
-    { id: "med", short: "Med gas", name: "Medical gas", hex: "#AD1457", hi: 0.35 },
-    { id: "gen", short: "Gen", name: "General / comment", hex: "#37474F", hi: 0.25 },
-    { id: "clash", short: "Clash", name: "Clash / conflict", hex: "#E65100", hi: 0.40 }
+    { id: "fire", hex: MACARON[0] },
+    { id: "elec", hex: MACARON[1] },
+    { id: "mvac", hex: MACARON[2] },
+    { id: "plumb", hex: MACARON[3] },
+    { id: "drain", hex: MACARON[4] },
+    { id: "hot", hex: MACARON[5] },
+    { id: "elv", hex: MACARON[6] },
+    { id: "med", hex: MACARON[7] },
+    { id: "gen", hex: MACARON[8] },
+    { id: "clash", hex: MACARON[9] }
   ];
 
   var THICK = { fine: 2, def: 4, med: 8, hi: 32 };
-  var TOOLS = ["select", "pan", "highlighter", "line", "polyline", "rect", "text"];
+  var TOOLS = ["select", "pan", "highlighter", "line", "polyline", "polygon", "rect", "text"];
   var WEIGHTS = ["fine", "def", "med", "hi"];
   var JSON_PDF_LIMIT = 6000000;
 
@@ -78,8 +92,20 @@
 
   function cloneEntries() {
     return DEFAULT_ENTRIES.map(function (s) {
-      return { id: s.id, short: s.short, name: s.name, hex: s.hex, hi: s.hi };
+      return { id: s.id, short: "", name: "", hex: s.hex, hi: 0.75 };
     });
+  }
+
+  function entryIndex(id) {
+    for (var i = 0; i < DEFAULT_ENTRIES.length; i++) if (DEFAULT_ENTRIES[i].id === id) return i;
+    return -1;
+  }
+
+  function keptLabel(raw) {
+    if (typeof raw !== "string") return "";
+    var text = raw.trim().slice(0, 48);
+    if (!text || FACTORY_NAMES[text]) return "";
+    return text;
   }
 
   function defaultVisibility() {
@@ -132,11 +158,15 @@
     list.forEach(function (row) {
       if (!row || typeof row.id !== "string") return;
       var entry = serviceById(row.id);
-      if (!entry) return;
+      var idx = entryIndex(row.id);
+      if (!entry || idx < 0) return;
       var hex = parseHex(typeof row.hex === "string" ? row.hex : "");
-      if (hex) entry.hex = hex;
-      if (typeof row.name === "string" && row.name.trim()) entry.name = row.name.trim().slice(0, 48);
-      if (typeof row.short === "string" && row.short.trim()) entry.short = row.short.trim().slice(0, 48);
+      if (hex && !FACTORY_HEX[hex]) entry.hex = hex;
+      var name = keptLabel(row.name);
+      var short = keptLabel(row.short);
+      if (name) entry.name = name;
+      if (short) entry.short = short;
+      else if (name) entry.short = name;
     });
   }
 
@@ -312,10 +342,26 @@
     }
     var pts = m.points || [];
     var reach = (m.type === "highlighter" ? (m.width || 32) / 2 : (m.width || 4) / 2) + 6 / state.zoom;
-    for (var i = 1; i < pts.length; i++) {
-      if (distToSeg(world.x, world.y, pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y) <= reach) return true;
+    if (m.type === "polygon" && pts.length >= 3 && pointInPoly(world.x, world.y, pts)) return true;
+    var last = m.type === "polygon" ? pts.length : pts.length - 1;
+    for (var i = 0; i < last; i++) {
+      var a = pts[i];
+      var b = pts[m.type === "polygon" ? (i + 1) % pts.length : i + 1];
+      if (!a || !b) continue;
+      if (distToSeg(world.x, world.y, a.x, a.y, b.x, b.y) <= reach) return true;
     }
     return false;
+  }
+
+  function pointInPoly(x, y, pts) {
+    var inside = false;
+    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      var xi = pts[i].x, yi = pts[i].y;
+      var xj = pts[j].x, yj = pts[j].y;
+      var intersect = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-9) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
   }
 
   function layerOf(m) {
@@ -400,6 +446,24 @@
         context.arc(pts[0].x, pts[0].y, m.width / 2, 0, Math.PI * 2);
         context.fill();
       } else strokeSmooth(context, pts);
+    } else if (m.type === "polygon") {
+      var poly = m.points || [];
+      if (poly.length < 2) { context.restore(); return; }
+      context.beginPath();
+      context.moveTo(poly[0].x, poly[0].y);
+      for (var p = 1; p < poly.length; p++) context.lineTo(poly[p].x, poly[p].y);
+      if (poly.length >= 3) {
+        context.closePath();
+        context.fillStyle = svc.hex;
+        context.globalAlpha = 0.3;
+        context.fill();
+        context.globalAlpha = 1;
+      }
+      context.strokeStyle = svc.hex;
+      context.lineWidth = m.width;
+      context.lineJoin = "round";
+      context.lineCap = "round";
+      context.stroke();
     } else if (m.type === "line" || m.type === "polyline") {
       var linePts = m.points || [];
       if (linePts.length < 2) { context.restore(); return; }
@@ -450,11 +514,11 @@
       var end = draft.cursor || draft.points[0];
       return { type: "line", service: state.service, width: width, points: [draft.points[0], end] };
     }
-    if (draft.type === "polyline") {
+    if (draft.type === "polyline" || draft.type === "polygon") {
       var pts = draft.points.slice();
       if (draft.cursor) pts.push(draft.cursor);
       if (pts.length < 2) return null;
-      return { type: "polyline", service: state.service, width: width, points: pts };
+      return { type: draft.type, service: state.service, width: width, points: pts };
     }
     if (draft.type === "rect") {
       return { type: "rect", service: state.service, width: width, x: draft.x, y: draft.y, w: draft.w, h: draft.h };
@@ -557,6 +621,8 @@
   function hintFor() {
     if (!textInput.hidden) return "Enter commits the label · Esc cancels";
     if (draft && draft.type === "polyline") return "Click vertices · Enter or double-click finishes · Esc cancels";
+    if (draft && draft.type === "polygon") return "Click vertices · click the first point, double-click, or Enter to close · Esc cancels";
+    if (state.tool === "polygon") return "Polygon · click vertices · close on the first point, double-click, or Enter";
     if (draft && draft.type === "line") return "Click the end point · Shift constrains · Esc cancels";
     if (state.tool === "text") return "Click to place a label · Enter commits · Esc cancels";
     return "Space+drag pan · Scroll zoom · Esc cancel · Ctrl+Z undo";
@@ -585,7 +651,7 @@
       var vis = state.visibility[sid] !== false;
       eyes[e].classList.toggle("off", !vis);
       eyes[e].setAttribute("aria-pressed", vis ? "true" : "false");
-      var label = (vis ? "Hide " : "Show ") + (svc ? svc.name : sid);
+      var label = (vis ? "Hide " : "Show ") + (svc && svc.name ? svc.name : "colour");
       eyes[e].title = label;
       eyes[e].setAttribute("aria-label", label);
     }
@@ -705,7 +771,7 @@
     var from = state.tool;
     state.tool = tool;
     if (tool === "highlighter") applyStrokeWidth(32);
-    else if (from === "highlighter" && state.strokeWidth === 32 && (tool === "line" || tool === "polyline" || tool === "rect")) applyStrokeWidth(4);
+    else if (from === "highlighter" && state.strokeWidth === 32 && (tool === "line" || tool === "polyline" || tool === "polygon" || tool === "rect")) applyStrokeWidth(4);
     updateChrome();
     render();
   }
@@ -898,6 +964,10 @@
       polyClick(world, e.shiftKey);
       return;
     }
+    if (state.tool === "polygon") {
+      polygonClick(world, e.shiftKey);
+      return;
+    }
     if (state.tool === "text") {
       if (!textInput.hidden) commitText();
       pointer = { mode: "text", id: e.pointerId, world: { x: world.x, y: world.y } };
@@ -907,7 +977,7 @@
 
   function onPointerMove(e) {
     if (!pointer || e.pointerId !== pointer.id) {
-      if (!pointer && draft && (draft.type === "line" || draft.type === "polyline")) {
+      if (!pointer && draft && (draft.type === "line" || draft.type === "polyline" || draft.type === "polygon")) {
         var w = worldFromEvent(e);
         var anchor = draft.points[draft.points.length - 1];
         draft.cursor = e.shiftKey ? constrainPoint(anchor, w) : w;
@@ -1030,6 +1100,51 @@
     changed();
   }
 
+  function polygonClick(world, shift) {
+    var now = performance.now();
+    if (!draft || draft.type !== "polygon") {
+      draft = { type: "polygon", points: [{ x: world.x, y: world.y }], cursor: null, lastTime: now };
+      updateChrome();
+      render();
+      return;
+    }
+    var anchor = draft.points[draft.points.length - 1];
+    var pt = shift ? constrainPoint(anchor, world) : { x: world.x, y: world.y };
+    var first = draft.points[0];
+    if (draft.points.length >= 3 && Math.hypot(pt.x - first.x, pt.y - first.y) < 12 / state.zoom) {
+      finishPolygon();
+      return;
+    }
+    var isDouble = (now - draft.lastTime) < 320 && Math.hypot(pt.x - anchor.x, pt.y - anchor.y) < 8 / state.zoom;
+    if (isDouble) {
+      if (draft.points.length >= 3) finishPolygon();
+      return;
+    }
+    draft.points.push(pt);
+    draft.lastTime = now;
+    draft.cursor = pt;
+    render();
+  }
+
+  function finishPolygon() {
+    if (!draft || draft.type !== "polygon" || draft.points.length < 3) {
+      updateChrome();
+      render();
+      return;
+    }
+    var pts = draft.points.map(function (p) { return { x: p.x, y: p.y }; });
+    draft = null;
+    pushHistory();
+    state.marks.push({
+      id: uid(),
+      type: "polygon",
+      service: state.service,
+      width: state.strokeWidth || 4,
+      points: pts
+    });
+    changed();
+  }
+
   function onWheel(e) {
     e.preventDefault();
     var rect = surface.getBoundingClientRect();
@@ -1080,6 +1195,10 @@
     if (e.key === "Enter" && !typing && draft && draft.type === "polyline") {
       e.preventDefault();
       finishPolyline();
+    }
+    if (e.key === "Enter" && !typing && draft && draft.type === "polygon") {
+      e.preventDefault();
+      finishPolygon();
     }
   }
 
@@ -1417,7 +1536,7 @@
   }
 
   function sanitizeMark(m) {
-    var types = { highlighter: 1, line: 1, polyline: 1, rect: 1, text: 1 };
+    var types = { highlighter: 1, line: 1, polyline: 1, polygon: 1, rect: 1, text: 1 };
     if (!m || !types[m.type] || !serviceById(m.service)) return null;
     var width = Number(m.width);
     var base = {
@@ -1444,6 +1563,7 @@
       return base;
     }
     if (!Array.isArray(m.points) || m.points.length < 2) return null;
+    if (m.type === "polygon" && m.points.length < 3) return null;
     var points = [];
     for (var i = 0; i < m.points.length; i++) {
       var p = m.points[i];
@@ -1652,11 +1772,7 @@
         color: PDFLib.rgb(0.83, 0.82, 0.79)
       });
       var notes = [
-        "Exports with PDF.",
-        "Coordination practice -",
-        "not statutory HK code",
-        "colours. Markup aid,",
-        "not CAD."
+        "Exports with PDF."
       ];
       notes.forEach(function (line) {
         page.drawText(line, {
@@ -1670,13 +1786,12 @@
       });
 
       var foot1 = "Markup aid, not CAD, not a compliance checker. Visual marks, not true-scale.";
-      var foot2 = "Coordination practice - not statutory HK code colours.";
-      if (hidden.length) foot2 += " Hidden: " + hidden.join(", ") + ".";
+      var foot2 = hidden.length ? "Hidden: " + hidden.join(", ") + "." : "";
       var when = new Date();
       var stamp = when.getFullYear() + "-" + String(when.getMonth() + 1).padStart(2, "0") + "-" + String(when.getDate()).padStart(2, "0");
       var bgName = state.bg ? ascii(state.bg.name) : "no floor plan";
       page.drawText(foot1, { x: margin, y: margin + 16, size: 8, font: font, color: PDFLib.rgb(0.36, 0.345, 0.322) });
-      page.drawText(foot2, { x: margin, y: margin + 6, size: 8, font: font, color: PDFLib.rgb(0.36, 0.345, 0.322) });
+      if (foot2) page.drawText(foot2, { x: margin, y: margin + 6, size: 8, font: font, color: PDFLib.rgb(0.36, 0.345, 0.322) });
       page.drawText(stamp + "  " + bgName, {
         x: margin,
         y: margin - 6,
@@ -1828,16 +1943,12 @@
       var entry = serviceById(state.service);
       if (!entry) return;
       var trimmed = $("entryName").value.trim().slice(0, 48);
-      if (!trimmed || trimmed === entry.name) return;
+      if (trimmed === entry.name) return;
       entry.name = trimmed;
       entry.short = trimmed;
       updateChrome();
       render();
       scheduleSave({ quiet: true });
-    });
-    $("entryName").addEventListener("blur", function () {
-      var entry = serviceById(state.service);
-      if (entry && !$("entryName").value.trim()) $("entryName").value = entry.name;
     });
     function liveNumber(input, apply) {
       input.addEventListener("input", function () {

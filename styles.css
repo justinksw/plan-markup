@@ -9,16 +9,16 @@
   --canvas-bg: #eceae4;
   --plan: #EDEBE4;
   --plan-line: #B8B4A8;
-  --fire: #C62828;
-  --elec: #F9A825;
-  --mvac: #1565C0;
-  --plumb: #2E7D32;
-  --drain: #6D4C41;
-  --hot: #00897B;
-  --elv: #6A1B9A;
-  --med: #AD1457;
-  --gen: #37474F;
-  --clash: #E65100;
+  --fire: #F4B3C2;
+  --elec: #F6B8A8;
+  --mvac: #F8CFA0;
+  --plumb: #F3E3A1;
+  --drain: #C5E0A5;
+  --hot: #A8DCC8;
+  --elv: #A5D5DC;
+  --med: #A9CBE8;
+  --gen: #B9BEEA;
+  --clash: #D4B8E4;
 }
 
 * { box-sizing: border-box; }
@@ -249,6 +249,8 @@ button, input { font: inherit; color: inherit; }
 .tool[data-tool="line"] .ico::after { inset: 8px 3px; height: 2px; top: 8px; border-radius: 1px; transform: rotate(-20deg); }
 .tool[data-tool="polyline"] .ico::after { inset: 4px; background: transparent; border-left: 2px solid var(--muted); border-bottom: 2px solid var(--muted); border-radius: 0; opacity: 0.7; }
 .tool.active[data-tool="polyline"] .ico::after { border-color: #fff; }
+.tool[data-tool="polygon"] .ico::after { inset: 3px; background: var(--muted); opacity: 0.75; clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); }
+.tool.active[data-tool="polygon"] .ico::after { background: #fff; opacity: 0.95; }
 .tool[data-tool="rect"] .ico::after { inset: 4px; background: transparent; border: 1.5px dashed var(--muted); border-radius: 2px; opacity: 0.8; }
 .tool.active[data-tool="rect"] .ico::after { border-color: #fff; }
 .tool[data-tool="text"] .ico::after { content: "T"; inset: 0; background: transparent; display: flex; align-items: center; justify-content: center; font: 700 11px/18px system-ui; color: var(--muted); }
@@ -448,6 +450,7 @@ button, input { font: inherit; color: inherit; }
 .canvas-wrap.tool-highlighter #surface,
 .canvas-wrap.tool-line #surface,
 .canvas-wrap.tool-polyline #surface,
+.canvas-wrap.tool-polygon #surface,
 .canvas-wrap.tool-rect #surface { cursor: crosshair; }
 .canvas-wrap.tool-select #surface { cursor: default; }
 .canvas-wrap.tool-text #surface { cursor: text; }

@@ -67,3 +67,11 @@ Colours are no longer locked to a service. The same ten rows are the starting le
 3. `custom-sizes.png` — Stroke **18** and text size **32** draw a thicker line and a larger “BIG” label in that colour. Fine preset still sets stroke to 2.
 4. `custom-reloaded.png` — after reload, IndexedDB kept the name, `#112233`, stroke 18, text 32, and the marks. Download/Open JSON kept them too. A JSON file from before this change (no `legend` field) opens back on the ten defaults.
 5. `custom-legend-pdf.png` (file `custom-legend-a4.pdf`) — flattened A4 legend says **Hose reel** in the new colour, with the thick line and BIG label. Honesty line is still there.
+
+## Follow-up — macaron colours, unnamed legend, polygon (2026-12-09)
+
+`proof/macaron-smoke.mjs` passed in Chromium at 1280×800.
+
+1. `macaron-first-load.png` — heading **COLOURS**, ten macaron swatches, no factory service names on the rail or in the legend, Name empty, ninth swatch selected. The two removed sentences are gone. Legend footer is **Exports with PDF.** Bottom bar still says **PC desktop · markup aid, not CAD**. Preview badge is on.
+2. `macaron-polygon.png` — irregular polygon closed by clicking the first vertex, outline in the current colour, light fill about 30%. `macaron-polygon-pdf.png` is the same shape in the flattened A4 export.
+3. `macaron-migrated.png` — a saved session that still had factory names and Beatrice hexes. Factory names are cleared and those colours are the macaron swatches for the same slots. A user name (**Hose reel**) and a user colour (`#112233`) are kept.

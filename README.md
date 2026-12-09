@@ -24,7 +24,8 @@ GitHub Pages can publish this branch from `/` (`.nojekyll` is included). Publish
 
 - **Upload** a PNG, JPEG, WebP, or PDF. A multi-page PDF opens the **Page** picker; one page sits on the canvas.
 - Tools: Select, Pan, Highlighter (default), Line, Polyline, Rect / Cloud, Text.
-- Ten starting legend rows (coordination colours). Rename a row, or change its colour with the picker or a hex code. Eyes still show or hide a row. New strokes start as **General**.
+- Ten starting macaron colour swatches, with no preset names. Name a row yourself, or change its colour with the picker or a hex code. Eyes still show or hide a row. The ninth swatch is selected at the start.
+- Tools include an irregular **Polygon** (click vertices; close on the first point, double-click, or Enter).
 - Thickness presets, plus a number for stroke width and a number for text size.
 - Pan (Space+drag, middle mouse, or the Pan tool), scroll to zoom, **Back to centre**.
 - Undo / redo (Ctrl+Z, Ctrl+Shift+Z, or Ctrl+Y).
