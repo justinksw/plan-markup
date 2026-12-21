@@ -20,11 +20,11 @@
       <button type="button" class="btn" id="btnOpen">Open JSON</button>
       <button type="button" class="btn" id="btnDownload">Download JSON</button>
       <div class="menu-wrap">
-        <button type="button" class="btn" id="btnExport" aria-haspopup="menu" aria-expanded="false" title="Flattened PDF with legend">Export PDF</button>
+        <button type="button" class="btn" id="btnExport" aria-haspopup="menu" aria-expanded="false" title="Original-size PDF">Export PDF</button>
         <div class="menu" id="exportMenu" role="menu" aria-label="Export PDF">
-          <div class="hint">Flattened · fit page · legend included</div>
-          <button type="button" role="menuitem" id="exportA4">A4 landscape</button>
-          <button type="button" role="menuitem" id="exportA3">A3 landscape</button>
+          <div class="hint">Original size · original content + drawing</div>
+          <button type="button" role="menuitem" id="exportOriginal">Original size</button>
+          <button type="button" role="menuitem" id="exportOriginalLegend">Original size with legend</button>
         </div>
       </div>
       <div class="sep" aria-hidden="true"></div>
@@ -115,7 +115,7 @@
         <p class="empty-hint" id="emptyHint">Upload a floor plan — image or one PDF page.<br>Marks are visual. Scale is unknown.</p>
         <input id="textInput" class="text-input" hidden maxlength="80" autocomplete="off" spellcheck="false" aria-label="Label text" />
         <div class="toast" id="toast" hidden></div>
-        <aside class="legend" id="legend" aria-label="Live legend — exports with PDF">
+        <aside class="legend" id="legend" aria-label="Live legend">
           <div class="legend-head">
             <h3>Legend</h3>
             <button type="button" class="legend-hide" id="btnHideLegend" title="Hide legend" aria-label="Hide legend">Hide</button>
@@ -130,7 +130,7 @@
           <div class="row" data-legend="med"><i style="background:#A9CBE8"></i><span></span></div>
           <div class="row" data-legend="gen"><i style="background:#B9BEEA"></i><span></span></div>
           <div class="row" data-legend="clash"><i style="background:#D4B8E4"></i><span></span></div>
-          <p class="foot">Exports with PDF.</p>
+          <p class="foot">Optional on PDF export.</p>
         </aside>
         <button type="button" class="legend-show" id="btnShowLegend" hidden>Legend</button>
       </div>
@@ -148,5 +148,6 @@
   <script src="vendor/pdf.min.js"></script>
   <script src="vendor/pdf-lib.min.js"></script>
   <script src="js/app.js"></script>
+<div class="preview-badge" aria-hidden="true">PREVIEW</div>
 </body>
 </html>

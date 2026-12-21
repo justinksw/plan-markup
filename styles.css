@@ -598,3 +598,18 @@ button, input { font: inherit; color: inherit; }
 .bottom .right { margin-left: auto; white-space: nowrap; }
 
 .file-input { display: none; }
+
+.preview-badge {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 5;
+  padding: 3px 7px;
+  border: 1px solid #E4DCF6;
+  border-radius: 999px;
+  background: #FFFCF8;
+  color: #8A7AA8;
+  font: 600 10px/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
