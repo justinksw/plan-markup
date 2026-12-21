@@ -2,24 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>plan-markup</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%232A3F36'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="app">
     <header class="top">
       <div class="name">plan-markup</div>
       <button type="button" class="btn primary" id="btnUpload">Upload</button>
-      <div class="menu-wrap page">
+      <div class="menu-wrap page top-page">
         <button type="button" class="btn" id="btnPage" aria-haspopup="menu" aria-expanded="false" title="Multi-page PDF: pick one page for the canvas">Page 1 ▾</button>
         <div class="menu" id="pageMenu" role="menu" aria-label="PDF page"></div>
       </div>
-      <div class="sep" aria-hidden="true"></div>
-      <button type="button" class="btn" id="btnOpen">Open JSON</button>
-      <button type="button" class="btn" id="btnDownload">Download JSON</button>
-      <div class="menu-wrap">
+      <div class="sep top-sep top-sep-a" aria-hidden="true"></div>
+      <button type="button" class="btn top-json" id="btnOpen">Open JSON</button>
+      <button type="button" class="btn top-json" id="btnDownload">Download JSON</button>
+      <div class="menu-wrap top-export">
         <button type="button" class="btn" id="btnExport" aria-haspopup="menu" aria-expanded="false" title="Original-size PDF">Export PDF</button>
         <div class="menu" id="exportMenu" role="menu" aria-label="Export PDF">
           <div class="hint">Original size · original content + drawing</div>
@@ -27,34 +27,50 @@
           <button type="button" role="menuitem" id="exportOriginalLegend">Original size with legend</button>
         </div>
       </div>
-      <div class="sep" aria-hidden="true"></div>
+      <div class="sep top-sep top-sep-b" aria-hidden="true"></div>
+      <span class="top-spacer" aria-hidden="true"></span>
       <button type="button" class="btn icon" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
       <button type="button" class="btn icon" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
-      <div class="status" id="saveStatus" role="status">Saved · IndexedDB</div>
+      <div class="status top-status" id="saveStatus" role="status">Saved · IndexedDB</div>
       <div class="menu-wrap">
-        <button type="button" class="btn icon" id="btnMore" aria-haspopup="menu" aria-expanded="false" title="More">⋯</button>
+        <button type="button" class="btn icon" id="btnMore" aria-haspopup="menu" aria-expanded="false" title="More" aria-label="More">⋯</button>
         <div class="menu" id="moreMenu" role="menu" aria-label="Secondary actions">
-          <div class="hint">Destructive — not on the main bar</div>
+          <div class="more-block more-compact" id="morePageSlot"></div>
+          <button type="button" role="menuitem" class="more-block more-compact more-medium" id="moreOpen">Open JSON</button>
+          <button type="button" role="menuitem" class="more-block more-compact more-medium" id="moreDownload">Download JSON</button>
+          <div class="more-block more-compact" id="moreExportGroup">
+            <div class="hint">Export PDF</div>
+            <button type="button" role="menuitem" id="moreExportOriginal">Original size</button>
+            <button type="button" role="menuitem" id="moreExportOriginalLegend">Original size with legend</button>
+          </div>
+          <div class="menu-status more-block more-medium" id="moreSaveStatusMedium" role="status">Saved · IndexedDB</div>
+          <div class="menu-sep more-block more-compact more-medium" aria-hidden="true"></div>
+          <div class="hint more-wide-hint">Destructive — not on the main bar</div>
           <button type="button" role="menuitem" class="danger" id="btnClear">Clear canvas…</button>
           <button type="button" role="menuitem" class="danger" id="btnRemoveBg">Remove background…</button>
+          <div class="menu-status more-block more-compact" id="moreSaveStatus" role="status">Saved · IndexedDB</div>
         </div>
       </div>
     </header>
 
     <div class="main">
-      <aside class="rail">
+      <aside class="rail" id="styleRail" aria-label="Tools and style">
+        <div class="sheet-head" id="sheetHead">
+          <h2 class="sheet-title">Style</h2>
+          <button type="button" class="btn sheet-done" id="btnStyleDone">Done</button>
+        </div>
         <div class="rail-scroll">
-          <div>
+          <div class="rail-tools">
             <h2>Tools</h2>
             <div class="tools" id="tools">
-              <button type="button" class="tool" data-tool="select" title="Select — click, drag to move, Delete to remove"><span class="ico" aria-hidden="true"></span> Select</button>
-              <button type="button" class="tool" data-tool="pan" title="Pan — drag, or hold Space"><span class="ico" aria-hidden="true"></span> Pan</button>
-              <button type="button" class="tool active" data-tool="highlighter" title="Highlighter — freehand wash"><span class="ico" aria-hidden="true"></span> Highlighter</button>
-              <button type="button" class="tool" data-tool="line" title="Line — click, click. Shift constrains"><span class="ico" aria-hidden="true"></span> Line</button>
-              <button type="button" class="tool" data-tool="polyline" title="Polyline — click vertices, Enter finishes"><span class="ico" aria-hidden="true"></span> Polyline</button>
-              <button type="button" class="tool" data-tool="polygon" title="Polygon — click vertices, close on the first point, double-click, or Enter"><span class="ico" aria-hidden="true"></span> Polygon</button>
-              <button type="button" class="tool" data-tool="rect" title="Rect / Cloud — drag a zone. Shift squares it"><span class="ico" aria-hidden="true"></span> Rect / Cloud</button>
-              <button type="button" class="tool" data-tool="text" title="Text — click, type, Enter"><span class="ico" aria-hidden="true"></span> Text</button>
+              <button type="button" class="tool" data-tool="select" title="Select — click, drag to move, Delete to remove" aria-label="Select"><span class="ico" aria-hidden="true"></span> Select</button>
+              <button type="button" class="tool" data-tool="pan" title="Pan — drag, or hold Space" aria-label="Pan"><span class="ico" aria-hidden="true"></span> Pan</button>
+              <button type="button" class="tool active" data-tool="highlighter" title="Highlighter — freehand wash" aria-label="Highlighter"><span class="ico" aria-hidden="true"></span> Highlighter</button>
+              <button type="button" class="tool" data-tool="line" title="Line — click, click. Shift constrains" aria-label="Line"><span class="ico" aria-hidden="true"></span> Line</button>
+              <button type="button" class="tool" data-tool="polyline" title="Polyline — click vertices, Enter finishes" aria-label="Polyline"><span class="ico" aria-hidden="true"></span> Polyline</button>
+              <button type="button" class="tool" data-tool="polygon" title="Polygon — click vertices, close on the first point, double-click, or Enter" aria-label="Polygon"><span class="ico" aria-hidden="true"></span> Polygon</button>
+              <button type="button" class="tool" data-tool="rect" title="Rect / Cloud — drag a zone. Shift squares it" aria-label="Rect / Cloud"><span class="ico" aria-hidden="true"></span> Rect / Cloud</button>
+              <button type="button" class="tool" data-tool="text" title="Text — click, type, Enter" aria-label="Text"><span class="ico" aria-hidden="true"></span> Text</button>
             </div>
           </div>
 
@@ -82,21 +98,23 @@
               <button type="button" class="w med" data-weight="med" title="Medium 8px"><i></i>Med</button>
               <button type="button" class="w hi active" data-weight="hi" title="Highlighter 32px"><i></i>HL</button>
             </div>
-            <div class="metrics">
+            <div class="metrics metrics-stroke">
               <label>Stroke
                 <input id="strokeSize" type="number" min="1" max="80" step="1" value="32" inputmode="numeric" aria-label="Line thickness">
-              </label>
-              <label title="Opacity of new marks, 0 to 1">Opacity
-                <input id="opacityValue" type="number" min="0" max="1" step="0.05" value="1" inputmode="decimal" aria-label="Opacity of new marks, 0 to 1">
               </label>
               <label>Text
                 <input id="textSize" type="number" min="8" max="72" step="1" value="15" inputmode="numeric" aria-label="Text size">
               </label>
             </div>
+            <div class="opacity-row">
+              <label class="opacity-label" for="opacitySlider">Opacity</label>
+              <input id="opacitySlider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Opacity of new marks">
+              <input id="opacityValue" type="text" value="100%" inputmode="decimal" aria-label="Opacity percent" title="Opacity of new marks, percent">
+            </div>
           </div>
 
           <div>
-            <h2>Colour</h2>
+            <h2>Selected colour</h2>
             <div class="metrics">
               <label>Pick
                 <input id="colourPick" type="color" value="#b9beea" aria-label="Colour picker">
@@ -115,7 +133,10 @@
 
       <div class="canvas-wrap tool-highlighter" id="stage">
         <canvas id="surface"></canvas>
-        <p class="empty-hint" id="emptyHint">Upload a floor plan — image or one PDF page.<br>Marks are visual. Scale is unknown.</p>
+        <div class="empty" id="emptyBlock">
+          <p class="empty-hint" id="emptyHint">Upload a floor plan — image or one PDF page.<br>Marks are visual. Scale is unknown.</p>
+          <button type="button" class="btn primary empty-upload" id="btnEmptyUpload">Upload</button>
+        </div>
         <input id="textInput" class="text-input" hidden maxlength="80" autocomplete="off" spellcheck="false" aria-label="Label text" />
         <div class="toast" id="toast" hidden></div>
         <aside class="legend" id="legend" aria-label="Live legend">
@@ -136,8 +157,31 @@
           <p class="foot">Optional on PDF export.</p>
         </aside>
         <button type="button" class="legend-show" id="btnShowLegend" hidden>Legend</button>
+        <button type="button" class="float-centre" id="btnFloatCentre" title="Back to centre" aria-label="Back to centre">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
       </div>
     </div>
+
+    <nav class="bottom-tools" id="bottomTools" aria-label="Drawing tools">
+      <div class="tool-strip-wrap">
+        <div class="tool-strip" id="toolStrip">
+          <button type="button" class="tool bar-tool" data-tool="select" title="Select — click, drag to move, Delete to remove" aria-label="Select"><span class="ico" aria-hidden="true"></span><span class="tlab">Select</span></button>
+          <button type="button" class="tool bar-tool" data-tool="pan" title="Pan — drag, or hold Space" aria-label="Pan"><span class="ico" aria-hidden="true"></span><span class="tlab">Pan</span></button>
+          <button type="button" class="tool bar-tool active" data-tool="highlighter" title="Highlighter — freehand wash" aria-label="Highlighter"><span class="ico" aria-hidden="true"></span><span class="tlab">Highlight</span></button>
+          <button type="button" class="tool bar-tool" data-tool="line" title="Line — click, click. Shift constrains" aria-label="Line"><span class="ico" aria-hidden="true"></span><span class="tlab">Line</span></button>
+          <button type="button" class="tool bar-tool" data-tool="polyline" title="Polyline — click vertices, Enter finishes" aria-label="Polyline"><span class="ico" aria-hidden="true"></span><span class="tlab">Polyline</span></button>
+          <button type="button" class="tool bar-tool" data-tool="polygon" title="Polygon — click vertices, close on the first point, double-click, or Enter" aria-label="Polygon"><span class="ico" aria-hidden="true"></span><span class="tlab">Polygon</span></button>
+          <button type="button" class="tool bar-tool" data-tool="rect" title="Rect / Cloud — drag a zone. Shift squares it" aria-label="Rect / Cloud"><span class="ico" aria-hidden="true"></span><span class="tlab">Rect</span></button>
+          <button type="button" class="tool bar-tool" data-tool="text" title="Text — click, type, Enter" aria-label="Text"><span class="ico" aria-hidden="true"></span><span class="tlab">Text</span></button>
+        </div>
+        <div class="tool-fade" aria-hidden="true"></div>
+      </div>
+      <button type="button" class="style-btn" id="btnStyle" aria-haspopup="dialog" aria-expanded="false" aria-controls="styleRail" title="Style">
+        <span class="style-sw" id="styleSwatch" aria-hidden="true"></span>
+        <span class="tlab">Style</span>
+      </button>
+    </nav>
 
     <footer class="bottom">
       <span id="zoomLabel">Zoom 100%</span>
