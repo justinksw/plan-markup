@@ -59,6 +59,7 @@
     weight: "hi",
     strokeWidth: 32,
     textSize: 15,
+    opacity: 1,
     legendHidden: false,
     entries: cloneEntries(),
     visibility: defaultVisibility(),
@@ -152,6 +153,19 @@
     state.strokeWidth = Math.min(80, Math.max(1, n));
     state.weight = presetForWidth(state.strokeWidth);
     return true;
+  }
+
+  function applyOpacity(n) {
+    if (typeof n === "string" && !n.trim()) return false;
+    n = Number(n);
+    if (!Number.isFinite(n)) return false;
+    state.opacity = Math.round(Math.min(1, Math.max(0, n)) * 100) / 100;
+    return true;
+  }
+
+  function markOpacity(m) {
+    var a = m ? m.alpha : null;
+    return typeof a === "number" && Number.isFinite(a) ? Math.min(1, Math.max(0, a)) : 1;
   }
 
   function applyTextSize(n) {
@@ -441,10 +455,11 @@
     var svc = serviceById(m.service);
     if (!svc) return;
     context.save();
+    var op = m.type === "text" ? 1 : markOpacity(m);
     if (m.type === "highlighter") {
       var pts = m.points || [];
       if (!pts.length) { context.restore(); return; }
-      context.globalAlpha = svc.hi;
+      context.globalAlpha = svc.hi * op;
       context.strokeStyle = svc.hex;
       context.fillStyle = svc.hex;
       context.lineWidth = m.width;
@@ -464,10 +479,10 @@
       if (poly.length >= 3) {
         context.closePath();
         context.fillStyle = svc.hex;
-        context.globalAlpha = 0.3;
+        context.globalAlpha = 0.3 * op;
         context.fill();
-        context.globalAlpha = 1;
       }
+      context.globalAlpha = op;
       context.strokeStyle = svc.hex;
       context.lineWidth = m.width;
       context.lineJoin = "round";
@@ -476,6 +491,7 @@
     } else if (m.type === "line" || m.type === "polyline") {
       var linePts = m.points || [];
       if (linePts.length < 2) { context.restore(); return; }
+      context.globalAlpha = op;
       context.strokeStyle = svc.hex;
       context.lineWidth = m.width;
       context.lineCap = "round";
@@ -489,9 +505,9 @@
       if (n.w < 1 || n.h < 1) { context.restore(); return; }
       traceRoundRect(context, n.x, n.y, n.w, n.h, Math.min(18, n.w / 4, n.h / 4));
       context.fillStyle = svc.hex;
-      context.globalAlpha = Math.min(0.12, svc.hi * 0.3);
+      context.globalAlpha = Math.min(0.12, svc.hi * 0.3) * op;
       context.fill();
-      context.globalAlpha = 1;
+      context.globalAlpha = op;
       context.strokeStyle = svc.hex;
       context.lineWidth = m.width;
       context.setLineDash([Math.max(6, m.width * 2), Math.max(4, m.width * 1.4)]);
@@ -517,20 +533,20 @@
     if (!draft) return null;
     var width = state.strokeWidth || 4;
     if (draft.type === "highlighter") {
-      return { type: "highlighter", service: state.service, width: width, points: draft.points };
+      return { type: "highlighter", service: state.service, width: width, alpha: state.opacity, points: draft.points };
     }
     if (draft.type === "line") {
       var end = draft.cursor || draft.points[0];
-      return { type: "line", service: state.service, width: width, points: [draft.points[0], end] };
+      return { type: "line", service: state.service, width: width, alpha: state.opacity, points: [draft.points[0], end] };
     }
     if (draft.type === "polyline" || draft.type === "polygon") {
       var pts = draft.points.slice();
       if (draft.cursor) pts.push(draft.cursor);
       if (pts.length < 2) return null;
-      return { type: draft.type, service: state.service, width: width, points: pts };
+      return { type: draft.type, service: state.service, width: width, alpha: state.opacity, points: pts };
     }
     if (draft.type === "rect") {
-      return { type: "rect", service: state.service, width: width, x: draft.x, y: draft.y, w: draft.w, h: draft.h };
+      return { type: "rect", service: state.service, width: width, alpha: state.opacity, x: draft.x, y: draft.y, w: draft.w, h: draft.h };
     }
     return null;
   }
@@ -724,6 +740,8 @@
     if (name && document.activeElement !== name) name.value = entry.name;
     if (stroke && document.activeElement !== stroke) stroke.value = String(state.strokeWidth);
     if (textSize && document.activeElement !== textSize) textSize.value = String(state.textSize);
+    var opacity = $("opacityValue");
+    if (opacity && document.activeElement !== opacity) opacity.value = String(state.opacity);
   }
 
   function anyMenuOpen() {
@@ -885,6 +903,7 @@
       type: "highlighter",
       service: state.service,
       width: state.strokeWidth || 32,
+      alpha: state.opacity,
       points: pts
     });
     changed();
@@ -902,6 +921,7 @@
       type: "rect",
       service: state.service,
       width: width,
+      alpha: state.opacity,
       x: n.x,
       y: n.y,
       w: n.w,
@@ -1070,6 +1090,7 @@
       type: "line",
       service: state.service,
       width: state.strokeWidth || 4,
+      alpha: state.opacity,
       points: [start, end]
     });
     changed();
@@ -1111,6 +1132,7 @@
       type: "polyline",
       service: state.service,
       width: state.strokeWidth || 4,
+      alpha: state.opacity,
       points: pts
     });
     changed();
@@ -1156,6 +1178,7 @@
       type: "polygon",
       service: state.service,
       width: state.strokeWidth || 4,
+      alpha: state.opacity,
       points: pts
     });
     changed();
@@ -1525,7 +1548,8 @@
         return { id: entry.id, name: entry.name, short: entry.short, hex: entry.hex };
       }),
       strokeWidth: state.strokeWidth,
-      textSize: state.textSize
+      textSize: state.textSize,
+      opacity: state.opacity
     };
   }
 
@@ -1561,6 +1585,9 @@
       service: m.service,
       width: Number.isFinite(width) && width > 0 ? width : 4
     };
+    if (m.type !== "text" && typeof m.alpha === "number" && Number.isFinite(m.alpha)) {
+      base.alpha = Math.min(1, Math.max(0, m.alpha));
+    }
     if (m.type === "text") {
       if (typeof m.text !== "string" || !m.text.trim()) return null;
       if (!Number.isFinite(Number(m.x)) || !Number.isFinite(Number(m.y))) return null;
@@ -1634,6 +1661,7 @@
     applyLegend(doc.legend);
     if (doc.strokeWidth != null) applyStrokeWidth(doc.strokeWidth);
     if (doc.textSize != null) applyTextSize(doc.textSize);
+    if (!applyOpacity(doc.opacity)) state.opacity = 1;
     pushHistory();
     state.marks = marks;
     state.visibility = visibility;
@@ -1873,6 +1901,7 @@
       weight: state.weight,
       strokeWidth: state.strokeWidth,
       textSize: state.textSize,
+      opacity: state.opacity,
       legendHidden: !!state.legendHidden,
       legend: state.entries.map(function (entry) {
         return { id: entry.id, name: entry.name, short: entry.short, hex: entry.hex };
@@ -1906,6 +1935,7 @@
     if (rec.strokeWidth != null) applyStrokeWidth(rec.strokeWidth);
     else if (THICK[rec.weight]) applyStrokeWidth(THICK[rec.weight]);
     if (rec.textSize != null) applyTextSize(rec.textSize);
+    if (!applyOpacity(rec.opacity)) state.opacity = 1;
     state.legendHidden = rec.legendHidden === true;
     state.bg = rec.bg || null;
     if (state.bg && state.bg.pdfKey && rec.pdfBytes) {
@@ -1977,7 +2007,7 @@
         scheduleSave({ quiet: true });
       });
       input.addEventListener("blur", function () {
-        if (!apply(input.value)) input.value = input === $("strokeSize") ? String(state.strokeWidth) : String(state.textSize);
+        if (!apply(input.value)) input.value = input === $("strokeSize") ? String(state.strokeWidth) : input === $("opacityValue") ? String(state.opacity) : String(state.textSize);
         updateChrome();
         render();
         scheduleSave({ quiet: true });
@@ -1985,6 +2015,7 @@
     }
     liveNumber($("strokeSize"), applyStrokeWidth);
     liveNumber($("textSize"), applyTextSize);
+    liveNumber($("opacityValue"), applyOpacity);
   }
 
   function bind() {
@@ -2105,6 +2136,7 @@
         weight: state.weight,
         strokeWidth: state.strokeWidth,
         textSize: state.textSize,
+        opacity: state.opacity,
         legendHidden: !!state.legendHidden,
         entries: state.entries.map(function (entry) {
           return { id: entry.id, short: entry.short, name: entry.name, hex: entry.hex };
