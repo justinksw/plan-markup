@@ -979,3 +979,30 @@ button, input { font: inherit; color: inherit; }
   .more-block { display: none !important; }
   .more-wide-hint { display: block; }
 }
+
+/* Wide desktop with a mouse: fit the whole left rail at 1440×900 without scrolling.
+   Colour rows drop from 38px to 32px, and the tool list becomes two columns.
+   Controls stay 32px tall. Touch (coarse pointer), tablet and phone are unchanged. */
+@media (min-width: 1024px) and (pointer: fine) {
+  .svc {
+    padding-top: 0;
+    padding-bottom: 0;
+    border-width: 0;
+    box-shadow: none;
+  }
+  .svc.active {
+    box-shadow: inset 0 0 0 1px var(--line), inset 0 0 0 2px rgba(42,63,54,0.12);
+  }
+  .rail .tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px 2px;
+  }
+  .rail .tool {
+    gap: 4px;
+    padding: 4px 3px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .rail-scroll { gap: 4px; }
+}
