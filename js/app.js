@@ -1673,151 +1673,151 @@
     return PDFLib.rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
   }
 
-  async function exportPdf(sizeKey) {
+  function exportWorldSize() {
+    if (state.bg && state.bg.width && state.bg.height) {
+      return { x: 0, y: 0, w: state.bg.width, h: state.bg.height };
+    }
+    var b = contentBounds();
+    return { x: b.x, y: b.y, w: Math.max(1, b.w), h: Math.max(1, b.h) };
+  }
+
+  function paintExportLegend(context, area) {
+    var entries = usedLegendEntries();
+    if (!entries.length) entries = state.entries.slice();
+    var shortSide = Math.min(area.w, area.h);
+    var fontSize = Math.max(10, Math.round(shortSide * 0.022));
+    var pad = Math.round(fontSize * 0.7);
+    var rowH = Math.round(fontSize * 1.45);
+    var sw = Math.round(fontSize * 1.15);
+    context.save();
+    context.font = "600 " + fontSize + "px system-ui, sans-serif";
+    var title = "Legend";
+    var maxText = context.measureText(title).width;
+    entries.forEach(function (entry) {
+      maxText = Math.max(maxText, context.measureText(entry.name || "").width);
+    });
+    var boxW = Math.min(area.w - pad * 2, pad * 2 + sw + fontSize * 0.55 + maxText);
+    var boxH = pad * 2 + rowH * (entries.length + 1);
+    if (boxH > area.h - pad * 2) {
+      var fit = (area.h - pad * 2) / boxH;
+      fontSize = Math.max(8, fontSize * fit);
+      pad = Math.round(fontSize * 0.7);
+      rowH = Math.round(fontSize * 1.45);
+      sw = Math.round(fontSize * 1.15);
+      boxW = Math.min(area.w - pad * 2, boxW);
+      boxH = pad * 2 + rowH * (entries.length + 1);
+    }
+    var x = area.x + area.w - pad - boxW;
+    var y = area.y + pad;
+    context.fillStyle = "rgba(255, 252, 248, 0.92)";
+    context.strokeStyle = "rgba(42, 63, 54, 0.35)";
+    context.lineWidth = Math.max(1, fontSize * 0.06);
+    context.fillRect(x, y, boxW, boxH);
+    context.strokeRect(x + 0.5, y + 0.5, boxW - 1, boxH - 1);
+    context.fillStyle = "#5C584F";
+    context.font = "700 " + fontSize + "px system-ui, sans-serif";
+    context.textBaseline = "middle";
+    context.fillText(title, x + pad, y + pad + rowH * 0.5);
+    context.font = "500 " + fontSize + "px system-ui, sans-serif";
+    entries.forEach(function (entry, i) {
+      var ry = y + pad + rowH * (i + 1.5);
+      var off = state.visibility[entry.id] === false;
+      context.globalAlpha = off ? 0.4 : 1;
+      context.fillStyle = entry.hex;
+      context.fillRect(x + pad, ry - sw / 2, sw, sw * 0.72);
+      context.fillStyle = "#1C1B18";
+      context.fillText(entry.name || "", x + pad + sw + fontSize * 0.45, ry);
+      context.globalAlpha = 1;
+    });
+    context.restore();
+  }
+
+  function rasterExportOverlay(area, includeLegend, includeBackground) {
+    var maxEdge = 3200;
+    var scale = Math.min(maxEdge / area.w, maxEdge / area.h, 2);
+    if (!isFinite(scale) || scale <= 0) scale = 1;
+    var raster = document.createElement("canvas");
+    raster.width = Math.max(1, Math.round(area.w * scale));
+    raster.height = Math.max(1, Math.round(area.h * scale));
+    var rctx = raster.getContext("2d");
+    rctx.setTransform(scale, 0, 0, scale, -area.x * scale, -area.y * scale);
+    if (includeBackground && bgImage && state.bg) {
+      rctx.drawImage(bgImage, 0, 0, state.bg.width, state.bg.height);
+    }
+    var ordered = marksInDrawOrder();
+    for (var i = 0; i < ordered.length; i++) drawMark(rctx, ordered[i].m);
+    if (includeLegend) paintExportLegend(rctx, area);
+    return dataUrlToBytes(raster.toDataURL("image/png"));
+  }
+
+  function clampPageSize(w, h) {
+    var limit = 14400;
+    var f = Math.min(1, limit / w, limit / h);
+    return { w: Math.max(1, w * f), h: Math.max(1, h * f) };
+  }
+
+  async function copiedOriginalPdfPage() {
+    if (!state.bg || state.bg.kind !== "pdf" || !state.bg.pdfKey) return null;
+    var bytes = pdfStore.get(state.bg.pdfKey);
+    if (!bytes || !bytes.length) return null;
+    var src = await PDFLib.PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
+    var index = Math.max(0, (Number(state.bg.page) || 1) - 1);
+    if (index >= src.getPageCount()) return null;
+    var srcPage = src.getPage(index);
+    var rot = srcPage.getRotation() ? srcPage.getRotation().angle : 0;
+    rot = ((rot % 360) + 360) % 360;
+    if (rot !== 0) return null;
+    var doc = await PDFLib.PDFDocument.create();
+    var copied = await doc.copyPages(src, [index]);
+    doc.addPage(copied[0]);
+    return { doc: doc, page: copied[0] };
+  }
+
+  async function exportPdf(includeLegend) {
     closeMenus();
     if (!window.PDFLib) { toast("PDF export library failed to load."); return; }
     setStatus("Exporting…");
     try {
-      var bounds = contentBounds();
-      var maxEdge = 3200;
-      var scale = Math.min(maxEdge / bounds.w, maxEdge / bounds.h, 2);
-      if (!isFinite(scale) || scale <= 0) scale = 1;
-      var raster = document.createElement("canvas");
-      raster.width = Math.max(1, Math.round(bounds.w * scale));
-      raster.height = Math.max(1, Math.round(bounds.h * scale));
-      var rctx = raster.getContext("2d");
-      rctx.fillStyle = "#EDEBE4";
-      rctx.fillRect(0, 0, raster.width, raster.height);
-      rctx.setTransform(scale, 0, 0, scale, -bounds.x * scale, -bounds.y * scale);
-      var savedDraft = draft;
-      draft = null;
-      drawWorld(rctx);
-      draft = savedDraft;
-      var pngBytes = dataUrlToBytes(raster.toDataURL("image/png"));
+      var area = exportWorldSize();
+      var copied = null;
+      try { copied = await copiedOriginalPdfPage(); }
+      catch (err) { copied = null; }
 
-      var spec = sizeKey === "a3"
-        ? { w: 1190.55, h: 841.89, label: "A3 landscape" }
-        : { w: 841.89, h: 595.28, label: "A4 landscape" };
-      var doc = await PDFLib.PDFDocument.create();
+      var doc;
+      var page;
+      var box;
+      if (copied) {
+        doc = copied.doc;
+        page = copied.page;
+        var crop = page.getCropBox();
+        box = { x: crop.x, y: crop.y, w: crop.width, h: crop.height };
+        var overlay = rasterExportOverlay(area, includeLegend, false);
+        var png = await doc.embedPng(overlay);
+        page.drawImage(png, { x: box.x, y: box.y, width: box.w, height: box.h });
+      } else {
+        var pageW;
+        var pageH;
+        if (state.bg && state.bg.kind === "pdf" && state.bg.dpi) {
+          pageW = state.bg.width * 72 / state.bg.dpi;
+          pageH = state.bg.height * 72 / state.bg.dpi;
+        } else if (state.bg) {
+          pageW = state.bg.width;
+          pageH = state.bg.height;
+        } else {
+          pageW = area.w;
+          pageH = area.h;
+        }
+        var size = clampPageSize(pageW, pageH);
+        doc = await PDFLib.PDFDocument.create();
+        page = doc.addPage([size.w, size.h]);
+        var flat = rasterExportOverlay(area, includeLegend, true);
+        var img = await doc.embedPng(flat);
+        page.drawImage(img, { x: 0, y: 0, width: size.w, height: size.h });
+      }
       doc.setTitle("plan-markup");
-      doc.setCreator("plan-markup preview");
-      var page = doc.addPage([spec.w, spec.h]);
-      var font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
-      var bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
-      var png = await doc.embedPng(pngBytes);
-      var margin = 28;
-      var legendW = 176;
-      var gap = 12;
-      var headerH = 26;
-      var footerH = 40;
-      var planLeft = margin;
-      var planBottom = margin + footerH;
-      var planW = spec.w - margin * 2 - legendW - gap;
-      var planH = spec.h - margin - headerH - planBottom;
-      page.drawRectangle({
-        x: planLeft,
-        y: planBottom,
-        width: planW,
-        height: planH,
-        color: PDFLib.rgb(0.929, 0.922, 0.894)
-      });
-      var inset = 8;
-      var fit = Math.min((planW - inset * 2) / png.width, (planH - inset * 2) / png.height);
-      var dw = png.width * fit;
-      var dh = png.height * fit;
-      var dx = planLeft + (planW - dw) / 2;
-      var dy = planBottom + (planH - dh) / 2;
-      page.drawImage(png, { x: dx, y: dy, width: dw, height: dh });
-
-      page.drawText("plan-markup", {
-        x: margin,
-        y: spec.h - margin - 4,
-        size: 12,
-        font: bold,
-        color: PDFLib.rgb(0.11, 0.106, 0.094)
-      });
-      var rightLabel = spec.label + " · fit to page";
-      /* middle dot may be outside WinAnsi — use ASCII */
-      rightLabel = spec.label + " - fit to page";
-      var rw = font.widthOfTextAtSize(rightLabel, 9);
-      page.drawText(rightLabel, {
-        x: spec.w - margin - rw,
-        y: spec.h - margin - 2,
-        size: 9,
-        font: font,
-        color: PDFLib.rgb(0.36, 0.345, 0.322)
-      });
-
-      var lx = spec.w - margin - legendW;
-      var y = spec.h - margin - headerH;
-      page.drawText("LEGEND", {
-        x: lx,
-        y: y,
-        size: 9,
-        font: bold,
-        color: PDFLib.rgb(0.36, 0.345, 0.322)
-      });
-      y -= 16;
-      var hidden = [];
-      usedLegendEntries().forEach(function (svc) {
-        var off = state.visibility[svc.id] === false;
-        if (off) hidden.push(svc.name);
-        page.drawRectangle({
-          x: lx,
-          y: y - 1,
-          width: 12,
-          height: 8,
-          color: hexToRgb(svc.hex),
-          opacity: off ? 0.35 : 1
-        });
-        page.drawText(fitPdfLabel(font, svc.name, 9, legendW - 22), {
-          x: lx + 18,
-          y: y,
-          size: 9,
-          font: font,
-          color: PDFLib.rgb(0.11, 0.106, 0.094),
-          opacity: off ? 0.4 : 1
-        });
-        y -= 15;
-      });
-      y -= 4;
-      page.drawLine({
-        start: { x: lx, y: y + 8 },
-        end: { x: lx + legendW - 4, y: y + 8 },
-        thickness: 0.4,
-        color: PDFLib.rgb(0.83, 0.82, 0.79)
-      });
-      var notes = [
-        "Exports with PDF."
-      ];
-      notes.forEach(function (line) {
-        page.drawText(line, {
-          x: lx,
-          y: y,
-          size: 7.5,
-          font: font,
-          color: PDFLib.rgb(0.36, 0.345, 0.322)
-        });
-        y -= 10;
-      });
-
-      var foot1 = "Markup aid, not CAD, not a compliance checker. Visual marks, not true-scale.";
-      var foot2 = hidden.length ? "Hidden: " + hidden.join(", ") + "." : "";
-      var when = new Date();
-      var stamp = when.getFullYear() + "-" + String(when.getMonth() + 1).padStart(2, "0") + "-" + String(when.getDate()).padStart(2, "0");
-      var bgName = state.bg ? ascii(state.bg.name) : "no floor plan";
-      page.drawText(foot1, { x: margin, y: margin + 16, size: 8, font: font, color: PDFLib.rgb(0.36, 0.345, 0.322) });
-      if (foot2) page.drawText(foot2, { x: margin, y: margin + 6, size: 8, font: font, color: PDFLib.rgb(0.36, 0.345, 0.322) });
-      page.drawText(stamp + "  " + bgName, {
-        x: margin,
-        y: margin - 6,
-        size: 8,
-        font: font,
-        color: PDFLib.rgb(0.45, 0.43, 0.4)
-      });
-
+      doc.setCreator("plan-markup");
       var out = await doc.save();
-      downloadBlob(new Blob([out], { type: "application/pdf" }), sizeKey === "a3" ? "plan-markup-a3.pdf" : "plan-markup-a4.pdf");
+      downloadBlob(new Blob([out], { type: "application/pdf" }), includeLegend ? "plan-markup-legend.pdf" : "plan-markup.pdf");
       setStatus("Saved · IndexedDB");
     } catch (err) {
       console.error(err);
@@ -2006,8 +2006,8 @@
     $("btnPage").addEventListener("click", function () { toggleMenu("page"); });
     $("btnExport").addEventListener("click", function () { toggleMenu("export"); });
     $("btnMore").addEventListener("click", function () { toggleMenu("more"); });
-    $("exportA4").addEventListener("click", function () { exportPdf("a4"); });
-    $("exportA3").addEventListener("click", function () { exportPdf("a3"); });
+    $("exportOriginal").addEventListener("click", function () { exportPdf(false); });
+    $("exportOriginalLegend").addEventListener("click", function () { exportPdf(true); });
     $("btnClear").addEventListener("click", clearCanvas);
     $("btnRemoveBg").addEventListener("click", removeBackground);
     $("btnCentre").addEventListener("click", function () { centre(); scheduleSave({ quiet: true }); });
